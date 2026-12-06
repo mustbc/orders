@@ -197,7 +197,7 @@
 
       <div>
         <label for="size">القياس</label>
-        <input type="text" id="size" placeholder="مثال: L أو 42..." />
+        <input type="text" id="size" placeholder="مثال: 150 ب 80..." />
       </div>
 
       <div>
@@ -312,7 +312,7 @@
       else el.classList.remove("filled");
     }
 
-    function compressImage(file, maxDim = 1024, quality = 0.72) {
+    function compressImage(file, maxDim = 1024, quality = 0.75) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
@@ -414,8 +414,10 @@
       }
 
       let size = "";
+      const dimMatch = working.match(/(?:قياس|القياس|مقاس|المقاس|حجم)\s*[:\-]?\s*(\d{2,3}\s*(?:بـ|ب|في|x|X|\*)\s*\d{2,3})/);
       const sizeMatch = working.match(/(?:القياس|قياس|المقاس|مقاس|سايز)\s*[:\-]?\s*([A-Za-z0-9]{1,5}|سمول|ميديم|لارج|اكس\s*لارج)/i);
-      if (sizeMatch) { size = sizeMatch[1].trim(); working = working.replace(sizeMatch[0], " "); }
+      if (dimMatch) { size = dimMatch[1].trim(); working = working.replace(dimMatch[0], " "); }
+      else if (sizeMatch) { size = sizeMatch[1].trim(); working = working.replace(sizeMatch[0], " "); }
 
       let deliveryDate = "";
       const labeledDate = working.match(/(?:تاريخ\s*التسليم|موعد\s*التسليم|التسليم|التوصيل|تاريخ)\s*[:\-]?\s*(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?|بعد\s*باجر|باجر|غدا|غداً|اليوم|السبت|الأحد|الاحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)/i);
@@ -428,7 +430,7 @@
 
       let price = "";
       const unitPrice = working.match(/(\d[\d,\.]*)\s*(ألف|الف|دينار|د\.ع|دولار|\$|IQD|USD)/i);
-      const labeledPrice = working.match(/(?:السعر|سعر|المبلغ|مبلغ|بـ|ب)\s*[:\-]?\s*(\d[\d,\.]*)/i);
+      const labeledPrice = working.match(/(?:السعر|سعر|المبلغ|مبلغ)\s*[:\-]?\s*(\d[\d,\.]*)/i);
       if (unitPrice) {
         let num = unitPrice[1].replace(/,/g, "");
         let unit = unitPrice[2];
@@ -447,7 +449,7 @@
         "أزرق", "ازرق", "أخضر", "اخضر", "أصفر", "اصفر", "وردي", "زهري",
         "بنفسجي", "برتقالي", "رمادي", "رصاصي", "سمائي", "كحلي", "نيلي",
         "بيج", "جوزي", "بني", "ذهبي", "فضي", "سلفر", "زيتوني", "ماروني",
-        "عنابي", "تركواز", "كشميري", "قرمزي", "مشمشي", "فستقي"
+        "عنابي", "تركواز", "كشميري", "قرمزي", "مشمشي", "فستقي", "خشبي", "صاجي"
       ];
       for (const c of colorsList) {
         const m = working.match(new RegExp("(?:^|\\s)(?:اللون\\s*[:\\-]?\\s*|لون\\s*[:\\-]?\\s*)?" + c + "(?=\\s|$)", "i"));
@@ -466,29 +468,40 @@
     }
 
     async function extractWithGemini(raw, images, key) {
-      const promptText = `اقرأ النص و/أو صور المحادثة المرفقة واستخرج معلومات حجز الزبون في هذه الحقول السبعة بصيغة JSON فقط بدون أي شرح إضافي.
-إذا لم يُذكر حقل معين بوضوح، اجعل قيمته "" ولا تخمن أبداً:
+      const promptText = `أنت مساعد ذكي متخصص في استخراج طلبات الشراء من لقطات شاشة محادثات إنستغرام (Instagram DM) لمتجر عراقي.
+
+قواعد مهمة جداً يجب الالتزام بها بدقة:
+1. التمييز بين البائع والزبون: في صور محادثة إنستغرام، رسائل البائع (صاحب المتجر) تكون عادةً على اليمين أو بخلفية ملونة (أزرق/بنفسجي)، ورسائل الزبون على اليسار أو بخلفية رمادية/بيضاء.
+2. اعتمد دائماً الطلب النهائي الذي اختاره الزبون أو وافق عليه في النهاية!
+   - مثال على القياس: إذا قال البائع "الستاند الرئيسي قياسه 150 ب 75" ثم قال الزبون "أريد قياس 150 ب 80"، فالقياس الصحيح هو "150 × 80" (أو "150 ب 80") وليس 75! لا تأخذ أرقام العروض السابقة التي رفضها أو عدّلها الزبون.
+3. الأبعاد والقياسات (مثل 150 ب 80 أو 150x80 أو 200*100) هي "قياس" وليست سعراً!
+4. العنوان: تعرّف على أسماء المحافظات والمناطق والأحياء العراقية ونقاط الدلالة (مثل: بغداد، المنصور، الكرادة، زيونة، الدورة، حي الجامعة، البصرة، العشار، أربيل، النجف، كربلاء، الحلة، الموصل، قرب، مقابل، شارع، فرع، تقاطع...) حتى لو لم يكتب الزبون كلمة "العنوان". إذا لم يذكر مكاناً أبداً، اتركه فارغاً "".
+5. السعر مع التوصيل: استخرج السعر النهائي المتفق عليه شاملة أجرة التوصيل إذا ذُكرت (مثلاً إذا السعر 50 ألف والتوصيل 5 آلاف فالمجموع 55,000 دينار).
+6. اسم الزبون: هذه محادثة إنستغرام؛ اسم الزبون أو حسابه موجود دائماً في الشريط العلوي أعلى الصورة (بجانب صورة البروفايل وسهم الرجوع)، وقد يذكر اسمه الصريح داخل الرسائل أيضاً. استخرج الاسم من أعلى الشاشة (أو اسمه الصريح إذا كتبه).
+7. إذا لم يُذكر أي حقل بوضوح، أعده فارغاً "" ولا تخمن أبداً.
+
+أرجع النتيجة بصيغة JSON فقط بهذا الشكل:
 {
-  "customerName": "اسم الزبون أو اسم حسابه إذا ظهر",
-  "phone": "رقم الهاتف منقح بأرقام إنجليزية",
-  "address": "العنوان فقط إذا ذُكر مكان أو منطقة أو شارع، وإلا فارغ",
-  "size": "القياس المطلوب",
-  "color": "اللون المطلوب",
-  "price": "السعر مع التوصيل",
-  "deliveryDate": "تاريخ أو موعد التسليم"
+  "customerName": "",
+  "phone": "",
+  "address": "",
+  "size": "",
+  "color": "",
+  "price": "",
+  "deliveryDate": ""
 }
-${raw ? `النص الإضافي:\n"""${raw}"""` : ""}`;
+${raw ? `\nالنص الإضافي المرفق:\n"""${raw}"""` : ""}`;
 
       const parts = [{ text: promptText }];
       for (const img of images) parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
 
-      const models = ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
+      const models = ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
       let lastError = "";
 
       for (const model of models) {
         collectBtn.textContent = `جاري التحليل (${model})...`;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 20000);
+        const timer = setTimeout(() => controller.abort(), 25000);
         try {
           const res = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -498,7 +511,10 @@ ${raw ? `النص الإضافي:\n"""${raw}"""` : ""}`;
               headers: { "Content-Type": "application/json", "x-goog-api-key": key },
               body: JSON.stringify({
                 contents: [{ parts }],
-                generationConfig: { responseMimeType: "application/json" }
+                generationConfig: {
+                  responseMimeType: "application/json",
+                  temperature: 0.1
+                }
               })
             }
           );
@@ -512,7 +528,7 @@ ${raw ? `النص الإضافي:\n"""${raw}"""` : ""}`;
           if (res.status !== 404) break;
         } catch (err) {
           clearTimeout(timer);
-          lastError = err.name === "AbortError" ? "انتهت مهلة الاتصال (20 ثانية)" : (err.message || "فشل الاتصال");
+          lastError = err.name === "AbortError" ? "انتهت مهلة الاتصال (25 ثانية)" : (err.message || "فشل الاتصال");
           if (err.name !== "AbortError") break;
         }
       }
@@ -538,7 +554,7 @@ ${raw ? `النص الإضافي:\n"""${raw}"""` : ""}`;
           markField(colorEl, data.color);
           markField(priceEl, data.price);
           markField(dateEl, data.deliveryDate);
-          showToast("تم فرز البيانات! راجعها ثم اضغط حفظ");
+          showToast("تم فرز البيانات بدقة! راجعها ثم اضغط حفظ");
         } catch (err) {
           showToast("خطأ: " + err.message, true);
         } finally {

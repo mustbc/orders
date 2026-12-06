@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مفرز الحجوزات الذكي</title>
+  <title>مفرز الحجوزات الذكي v3</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -32,6 +32,7 @@
       gap: 10px;
     }
     h1 { margin: 0; font-size: 20px; color: #1e293b; }
+    .ver { font-size: 11px; background: #e0e7ff; color: #3730a3; padding: 2px 7px; border-radius: 6px; margin-right: 4px; }
     .nav-link {
       text-decoration: none;
       background: #0f172a;
@@ -115,7 +116,7 @@
     .btn-clear { flex: 1; background: #e2e8f0; color: #334155; }
     .fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .field-full { grid-column: 1 / -1; }
-    input[type="text"], input[type="password"] {
+    input[type="text"], input[type="password"], select {
       width: 100%;
       padding: 10px 12px;
       border: 1.5px solid #cbd5e1;
@@ -124,8 +125,8 @@
       background: #f8fafc;
       outline: none;
     }
-    input[type="text"]:focus, input[type="password"]:focus { border-color: #2563eb; background: #ffffff; }
-    input.filled { border-color: #16a34a; background: #f0fdf4; }
+    input[type="text"]:focus, input[type="password"]:focus, select:focus { border-color: #2563eb; background: #ffffff; }
+    input.filled, select.filled { border-color: #16a34a; background: #f0fdf4; }
     .actions-bottom { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
     .btn-save { flex: 1 1 100%; background: #7c3aed; color: #ffffff; font-size: 15px; padding: 14px; }
     .btn-copy { flex: 1; background: #0f172a; color: #ffffff; }
@@ -159,10 +160,10 @@
 <body>
   <div class="container">
     <div class="top-bar">
-      <h1>مفرز الحجوزات الذكي</h1>
+      <h1>مفرز الحجوزات <span class="ver">v3</span></h1>
       <a href="cost.html" class="nav-link">قائمة الزبائن (<span id="countBadge">...</span>)</a>
     </div>
-    <p class="subtitle">متصل بـ Firebase — أي حجز تحفظه يظهر على التلفون والحاسبة معاً</p>
+    <p class="subtitle">متصل بـ Firebase — يستخرج الطول والعرض والألوان الأربعة الثابتة</p>
 
     <label for="rawText">كلام الزبون (اختياري إذا رفعت صورة)</label>
     <textarea id="rawText" placeholder="اكتب أو الصق رسالة الزبون هنا..."></textarea>
@@ -196,13 +197,24 @@
       </div>
 
       <div>
-        <label for="size">القياس</label>
-        <input type="text" id="size" placeholder="مثال: 150 ب 80..." />
+        <label for="lengthCm">الطول (سم)</label>
+        <input type="text" id="lengthCm" placeholder="مثال: 150" />
+      </div>
+
+      <div>
+        <label for="widthCm">العرض (سم)</label>
+        <input type="text" id="widthCm" placeholder="مثال: 80" />
       </div>
 
       <div>
         <label for="color">اللون</label>
-        <input type="text" id="color" placeholder="اللون..." />
+        <select id="color">
+          <option value="">اختر اللون...</option>
+          <option value="جوزي طوخ">جوزي طوخ</option>
+          <option value="508 فاتح">508 فاتح</option>
+          <option value="دملوك">دملوك</option>
+          <option value="بدون لون">بدون لون</option>
+        </select>
       </div>
 
       <div>
@@ -210,7 +222,7 @@
         <input type="text" id="price" placeholder="السعر الكلي..." />
       </div>
 
-      <div>
+      <div class="field-full">
         <label for="deliveryDate">تاريخ التسليم</label>
         <input type="text" id="deliveryDate" placeholder="موعد التسليم..." />
       </div>
@@ -268,7 +280,8 @@
     const nameEl = document.getElementById("customerName");
     const phoneEl = document.getElementById("phone");
     const addressEl = document.getElementById("address");
-    const sizeEl = document.getElementById("size");
+    const lengthEl = document.getElementById("lengthCm");
+    const widthEl = document.getElementById("widthCm");
     const colorEl = document.getElementById("color");
     const priceEl = document.getElementById("price");
     const dateEl = document.getElementById("deliveryDate");
@@ -312,7 +325,7 @@
       else el.classList.remove("filled");
     }
 
-    function compressImage(file, maxDim = 1024, quality = 0.75) {
+    function compressImage(file, maxDim = 1024, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
@@ -413,11 +426,13 @@
         working = working.replace(nameMatch[0], " ");
       }
 
-      let size = "";
-      const dimMatch = working.match(/(?:قياس|القياس|مقاس|المقاس|حجم)\s*[:\-]?\s*(\d{2,3}\s*(?:بـ|ب|في|x|X|\*)\s*\d{2,3})/);
-      const sizeMatch = working.match(/(?:القياس|قياس|المقاس|مقاس|سايز)\s*[:\-]?\s*([A-Za-z0-9]{1,5}|سمول|ميديم|لارج|اكس\s*لارج)/i);
-      if (dimMatch) { size = dimMatch[1].trim(); working = working.replace(dimMatch[0], " "); }
-      else if (sizeMatch) { size = sizeMatch[1].trim(); working = working.replace(sizeMatch[0], " "); }
+      let lengthCm = "", widthCm = "";
+      const dimMatch = working.match(/(\d{2,3})\s*(?:بـ|ب|في|x|X|\*)\s*(\d{2,3})/);
+      if (dimMatch) {
+        lengthCm = dimMatch[1];
+        widthCm = dimMatch[2];
+        working = working.replace(dimMatch[0], " ");
+      }
 
       let deliveryDate = "";
       const labeledDate = working.match(/(?:تاريخ\s*التسليم|موعد\s*التسليم|التسليم|التوصيل|تاريخ)\s*[:\-]?\s*(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?|بعد\s*باجر|باجر|غدا|غداً|اليوم|السبت|الأحد|الاحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)/i);
@@ -444,17 +459,10 @@
       }
 
       let color = "";
-      const colorsList = [
-        "أوف وايت", "اوف وايت", "أبيض", "ابيض", "أسود", "اسود", "أحمر", "احمر",
-        "أزرق", "ازرق", "أخضر", "اخضر", "أصفر", "اصفر", "وردي", "زهري",
-        "بنفسجي", "برتقالي", "رمادي", "رصاصي", "سمائي", "كحلي", "نيلي",
-        "بيج", "جوزي", "بني", "ذهبي", "فضي", "سلفر", "زيتوني", "ماروني",
-        "عنابي", "تركواز", "كشميري", "قرمزي", "مشمشي", "فستقي", "خشبي", "صاجي"
-      ];
-      for (const c of colorsList) {
-        const m = working.match(new RegExp("(?:^|\\s)(?:اللون\\s*[:\\-]?\\s*|لون\\s*[:\\-]?\\s*)?" + c + "(?=\\s|$)", "i"));
-        if (m) { color = c; working = working.replace(m[0], " "); break; }
-      }
+      if (/جوزي\s*طوخ|جوزي|بني\s*غامق/i.test(working)) color = "جوزي طوخ";
+      else if (/508\s*فاتح|508|فاتح/i.test(working)) color = "508 فاتح";
+      else if (/دملوك/i.test(working)) color = "دملوك";
+      else if (/بدون\s*لون/i.test(working)) color = "بدون لون";
 
       let address = "";
       const labeledAddress = working.match(/(?:العنوان|عنواني|عنوان|الموقع|مكان\s*التوصيل)\s*[:\-]?\s*([^\n]+)/i);
@@ -464,35 +472,53 @@
       else if (locationKeywords.test(working)) address = working.slice(working.search(locationKeywords));
       if (address) address = address.replace(/[:\-]+/g, " ").replace(/\s+/g, " ").trim();
 
-      return { customerName, phone, address, size, color, price, deliveryDate };
+      return { customerName, phone, address, lengthCm, widthCm, color, price, deliveryDate };
     }
 
     async function extractWithGemini(raw, images, key) {
-      const promptText = `أنت مساعد ذكي متخصص في استخراج طلبات الشراء من لقطات شاشة محادثات إنستغرام (Instagram DM) لمتجر عراقي.
+      const systemRule = `أنت محلل طلبات خبير لمتجر أثاث/ستاندات عراقي على إنستغرام.
+مهمتك استخراج الطلب النهائي المؤكد من الزبون بدقة 100% من لقطات شاشة Instagram DM أو النص:
 
-قواعد مهمة جداً يجب الالتزام بها بدقة:
-1. التمييز بين البائع والزبون: في صور محادثة إنستغرام، رسائل البائع (صاحب المتجر) تكون عادةً على اليمين أو بخلفية ملونة (أزرق/بنفسجي)، ورسائل الزبون على اليسار أو بخلفية رمادية/بيضاء.
-2. اعتمد دائماً الطلب النهائي الذي اختاره الزبون أو وافق عليه في النهاية!
-   - مثال على القياس: إذا قال البائع "الستاند الرئيسي قياسه 150 ب 75" ثم قال الزبون "أريد قياس 150 ب 80"، فالقياس الصحيح هو "150 × 80" (أو "150 ب 80") وليس 75! لا تأخذ أرقام العروض السابقة التي رفضها أو عدّلها الزبون.
-3. الأبعاد والقياسات (مثل 150 ب 80 أو 150x80 أو 200*100) هي "قياس" وليست سعراً!
-4. العنوان: تعرّف على أسماء المحافظات والمناطق والأحياء العراقية ونقاط الدلالة (مثل: بغداد، المنصور، الكرادة، زيونة، الدورة، حي الجامعة، البصرة، العشار، أربيل، النجف، كربلاء، الحلة، الموصل، قرب، مقابل، شارع، فرع، تقاطع...) حتى لو لم يكتب الزبون كلمة "العنوان". إذا لم يذكر مكاناً أبداً، اتركه فارغاً "".
-5. السعر مع التوصيل: استخرج السعر النهائي المتفق عليه شاملة أجرة التوصيل إذا ذُكرت (مثلاً إذا السعر 50 ألف والتوصيل 5 آلاف فالمجموع 55,000 دينار).
-6. اسم الزبون: هذه محادثة إنستغرام؛ اسم الزبون أو حسابه موجود دائماً في الشريط العلوي أعلى الصورة (بجانب صورة البروفايل وسهم الرجوع)، وقد يذكر اسمه الصريح داخل الرسائل أيضاً. استخرج الاسم من أعلى الشاشة (أو اسمه الصريح إذا كتبه).
-7. إذا لم يُذكر أي حقل بوضوح، أعده فارغاً "" ولا تخمن أبداً.
+1. التمييز بين البائع والزبون:
+   - رسائل البائع (صاحب المتجر) تكون على اليمين أو بخلفية ملونة (أزرق/بنفسجي).
+   - رسائل الزبون تكون على اليسار أو بخلفية رمادية/بيضاء.
+   - لا تأخذ مواصفات العرض أو القياس التي ذكرها البائع إذا اختار الزبون قياساً آخر! مثلاً: إذا قال البائع "الستاند الرئيسي 150 ب 75" وقال الزبون "اريد 150 ب 80"، فالطلب الصحيح هو الطول 150 والعرض 80 وليس 75!
 
-أرجع النتيجة بصيغة JSON فقط بهذا الشكل:
+2. الطول والعرض (بالسنتيمتر):
+   - استخرج الطول والعرض كأرقام فقط بدون كلمة "سم" (مثلاً: lengthCm: "150", widthCm: "80").
+   - إذا ذُكر بُعد مثل "150 ب 80" أو "150x80"، فالأكبر أو الأول هو الطول والثاني هو العرض.
+
+3. اللون (يجب أن يكون حصراً واحداً من هذه الأربعة فقط، أو فارغاً):
+   - "جوزي طوخ" (خشبي بني داكن/طوخ، أو إذا اختار الزبون صورة خشب غامق)
+   - "508 فاتح" (خشبي فاتح/بيج/رقم 508، أو إذا اختار الزبون صورة خشب فاتح)
+   - "دملوك" (لون دملوك، أو إذا اختار صورة الدملوك)
+   - "بدون لون" (إذا طلب خشب خام بدون صبغ/لون)
+   - إذا أرسل الزبون أو أشار إلى صورة عينة لون داخل المحادثة، حدد اسم اللون المطابق لها من القائمة الأربعة أعلاه!
+   - لا تكتب أي اسم لون آخر خارج هذه الأربعة.
+
+4. العنوان:
+   - تعرّف على أسماء المحافظات والمناطق والأحياء العراقية ونقاط الدلالة (بغداد، المنصور، الكرادة، زيونة، الدورة، حي الجهاد، البصرة، أربيل، النجف، كربلاء، قرب، مقابل، شارع، فرع، تقاطع...) حتى لو لم تُكتب كلمة "العنوان". إذا لم يُذكر مكان، اتركه "".
+
+5. اسم الزبون:
+   - من الشريط العلوي لمحادثة إنستغرام (بجانب صورة البروفايل وسهم الرجوع)، أو من الاسم الصريح الذي كتبه الزبون.
+
+6. السعر مع التوصيل:
+   - السعر النهائي المتفق عليه شاملة التوصيل إن ذُكر، ولا تخلط أرقام القياس بالسعر.`;
+
+      const userPrompt = `استخرج بيانات الزبون النهائية من الصور/النص وأرجعها بصيغة JSON فقط بهذا الشكل:
 {
   "customerName": "",
   "phone": "",
   "address": "",
-  "size": "",
+  "lengthCm": "",
+  "widthCm": "",
   "color": "",
   "price": "",
   "deliveryDate": ""
 }
-${raw ? `\nالنص الإضافي المرفق:\n"""${raw}"""` : ""}`;
+${raw ? `\nالنص الإضافي:\n"""${raw}"""` : ""}`;
 
-      const parts = [{ text: promptText }];
+      const parts = [{ text: userPrompt }];
       for (const img of images) parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
 
       const models = ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
@@ -510,6 +536,7 @@ ${raw ? `\nالنص الإضافي المرفق:\n"""${raw}"""` : ""}`;
               signal: controller.signal,
               headers: { "Content-Type": "application/json", "x-goog-api-key": key },
               body: JSON.stringify({
+                system_instruction: { parts: [{ text: systemRule }] },
                 contents: [{ parts }],
                 generationConfig: {
                   responseMimeType: "application/json",
@@ -550,7 +577,8 @@ ${raw ? `\nالنص الإضافي المرفق:\n"""${raw}"""` : ""}`;
           markField(nameEl, data.customerName);
           markField(phoneEl, data.phone);
           markField(addressEl, data.address);
-          markField(sizeEl, data.size);
+          markField(lengthEl, data.lengthCm);
+          markField(widthEl, data.widthCm);
           markField(colorEl, data.color);
           markField(priceEl, data.price);
           markField(dateEl, data.deliveryDate);
@@ -566,7 +594,8 @@ ${raw ? `\nالنص الإضافي المرفق:\n"""${raw}"""` : ""}`;
         markField(nameEl, data.customerName);
         markField(phoneEl, data.phone);
         markField(addressEl, data.address);
-        markField(sizeEl, data.size);
+        markField(lengthEl, data.lengthCm);
+        markField(widthEl, data.widthCm);
         markField(colorEl, data.color);
         markField(priceEl, data.price);
         markField(dateEl, data.deliveryDate);
@@ -580,7 +609,7 @@ ${raw ? `\nالنص الإضافي المرفق:\n"""${raw}"""` : ""}`;
       productImageDataUrl = "";
       renderPreviews();
       renderProductPreview();
-      [nameEl, phoneEl, addressEl, sizeEl, colorEl, priceEl, dateEl].forEach(el => markField(el, ""));
+      [nameEl, phoneEl, addressEl, lengthEl, widthEl, colorEl, priceEl, dateEl].forEach(el => markField(el, ""));
     }
 
     document.getElementById("clearBtn").addEventListener("click", clearForm);
@@ -599,7 +628,8 @@ ${raw ? `\nالنص الإضافي المرفق:\n"""${raw}"""` : ""}`;
           customerName: customerName || "زبون",
           phone,
           address: addressEl.value.trim(),
-          size: sizeEl.value.trim(),
+          lengthCm: lengthEl.value.trim(),
+          widthCm: widthEl.value.trim(),
           color: colorEl.value.trim(),
           price: priceEl.value.trim(),
           deliveryDate: dateEl.value.trim(),
@@ -609,7 +639,7 @@ ${raw ? `\nالنص الإضافي المرفق:\n"""${raw}"""` : ""}`;
         });
         clearForm();
         showToast("تم الحفظ! صار موجوداً الآن على التلفون والحاسبة معاً");
-      } catch (err) {
+      } catch {
         showToast("خطأ في الحفظ: تأكد من تفعيل Firestore (Start in test mode)", true);
       } finally {
         saveBtn.disabled = false;
@@ -622,7 +652,9 @@ ${raw ? `\nالنص الإضافي المرفق:\n"""${raw}"""` : ""}`;
       if (nameEl.value.trim()) lines.push("• الاسم: " + nameEl.value.trim());
       if (phoneEl.value.trim()) lines.push("• رقم الهاتف: " + phoneEl.value.trim());
       if (addressEl.value.trim()) lines.push("• العنوان: " + addressEl.value.trim());
-      if (sizeEl.value.trim()) lines.push("• القياس: " + sizeEl.value.trim());
+      if (lengthEl.value.trim() || widthEl.value.trim()) {
+        lines.push(`• القياس: الطول ${lengthEl.value.trim() || "—"} سم × العرض ${widthEl.value.trim() || "—"} سم`);
+      }
       if (colorEl.value.trim()) lines.push("• اللون: " + colorEl.value.trim());
       if (priceEl.value.trim()) lines.push("• السعر مع التوصيل: " + priceEl.value.trim());
       if (dateEl.value.trim()) lines.push("• تاريخ التسليم: " + dateEl.value.trim());

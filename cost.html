@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>إدارة الزبائن والحجوزات</title>
+  <title>إدارة الزبائن والحجوزات v3</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; }
@@ -17,6 +17,7 @@
       margin-bottom: 16px;
     }
     h1 { margin: 0; font-size: 22px; color: #1e293b; }
+    .ver { font-size: 11px; background: #e0e7ff; color: #3730a3; padding: 2px 7px; border-radius: 6px; margin-right: 4px; }
     .add-btn {
       text-decoration: none;
       background: #2563eb;
@@ -117,6 +118,7 @@
     .btn-copy-img { background: #0f172a; color: #ffffff; }
     .file-btn { background: #e2e8f0; color: #1e293b; display: inline-block; }
     .file-btn input { display: none; }
+    .btn-del-img { background: #fee2e2; color: #991b1b; }
     .btn-del { background: #fee2e2; color: #991b1b; margin-right: auto; }
     .empty {
       text-align: center;
@@ -146,7 +148,7 @@
 <body>
   <div class="wrapper">
     <div class="header">
-      <h1>قائمة الزبائن والحجوزات</h1>
+      <h1>قائمة الزبائن والحجوزات <span class="ver">v3</span></h1>
       <a href="index.html" class="add-btn">+ إضافة حجز جديد</a>
     </div>
 
@@ -201,7 +203,7 @@
       allBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       render();
     }, () => {
-      cardsList.innerHTML = `<div class="empty">تعذر الاتصال بـ Firestore — تأكد من تفعيل قاعدة البيانات في وضع Test Mode</div>`;
+      cardsList.innerHTML = `<div class="empty">تعذر الاتصال بـ Firestore — تأكد من تفعيل قاعدة البيانات</div>`;
     });
 
     function formatWaPhone(phone) {
@@ -211,10 +213,18 @@
       return digits;
     }
 
+    function formatDimensions(item) {
+      if (item.lengthCm || item.widthCm) {
+        return `الطول ${item.lengthCm || "—"} سم × العرض ${item.widthCm || "—"} سم`;
+      }
+      return item.size || "—";
+    }
+
     function buildCompletionText(item) {
+      const dims = formatDimensions(item);
       return [
         `مرحباً ${item.customerName || ""}، تم إنجاز طلبك بنجاح!`,
-        item.size ? `• القياس: ${item.size}` : "",
+        dims !== "—" ? `• القياس: ${dims}` : "",
         item.color ? `• اللون: ${item.color}` : "",
         item.price ? `• السعر مع التوصيل: ${item.price}` : "",
         item.address ? `• العنوان: ${item.address}` : "",
@@ -333,7 +343,7 @@
           </div>
           <div class="info-grid">
             <div class="info-item"><b>الهاتف:</b> ${item.phone || "—"}</div>
-            <div class="info-item"><b>القياس:</b> ${item.size || "—"}</div>
+            <div class="info-item"><b>القياس:</b> ${formatDimensions(item)}</div>
             <div class="info-item"><b>اللون:</b> ${item.color || "—"}</div>
             <div class="info-item"><b>السعر مع التوصيل:</b> ${item.price || "—"}</div>
             <div class="info-item"><b>تاريخ التسليم:</b> ${item.deliveryDate || "—"}</div>
@@ -375,6 +385,22 @@
         };
         fileLabel.appendChild(fileIn);
         imgArea.appendChild(fileLabel);
+
+        if (item.image) {
+          const delImgBtn = document.createElement("button");
+          delImgBtn.className = "btn-del-img";
+          delImgBtn.textContent = "حذف الصورة";
+          delImgBtn.onclick = async () => {
+            try {
+              await updateDoc(doc(db, "bookings", item.id), { image: "" });
+              showToast("تم حذف الصورة");
+            } catch {
+              showToast("تعذر حذف الصورة", true);
+            }
+          };
+          imgArea.appendChild(delImgBtn);
+        }
+
         card.appendChild(imgArea);
 
         const btns = document.createElement("div");

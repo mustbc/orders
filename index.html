@@ -15,7 +15,20 @@
     .nav-link { text-decoration: none; background: #0f172a; color: #ffffff; padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
     .nav-link.green { background: #16a34a; }
     .nav-link.amber { background: #d97706; }
-    .subtitle { margin: 0 0 16px; font-size: 13px; color: #64748b; }
+    .subtitle { margin: 0 0 12px; font-size: 13px; color: #64748b; }
+    .stock-alert {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      line-height: 1.6;
+    }
+    .stock-alert a { color: #b91c1c; text-decoration: underline; margin-right: 6px; }
     label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 6px; }
     textarea { width: 100%; min-height: 95px; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 12px; font-size: 14px; line-height: 1.6; resize: vertical; outline: none; }
     textarea:focus { border-color: #2563eb; }
@@ -61,6 +74,7 @@
       </div>
     </div>
     <p class="subtitle">متصل بـ Firebase — يدعم عدد الرفوف والألوان الأربعة الثابتة</p>
+    <div id="stockAlert" class="stock-alert"></div>
 
     <label for="rawText">كلام الزبون (اختياري إذا رفعت صورة)</label>
     <textarea id="rawText" placeholder="اكتب أو الصق رسالة الزبون هنا..."></textarea>
@@ -152,7 +166,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -167,6 +181,37 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const bookingsRef = collection(db, "bookings");
+    const invDocRef = doc(db, "workshop", "inventory_qty");
+
+    const STOCK_RULES = {
+      woodCm: { name: "الخشب", min: 600, unit: "سم" },
+      damlookMl: { name: "الدملوك", min: 700, unit: "مل" },
+      sealerMl: { name: "السلر", min: 800, unit: "مل" },
+      glovesPairs: { name: "الكفوف", min: 6, unit: "زوج" },
+      sandpaperPcs: { name: "كاغد جام", min: 6, unit: "قطعة" },
+      thinnerUnits: { name: "الثنر", min: 2, unit: "حصة" },
+      screwsUnits: { name: "البراغي", min: 2, unit: "حصة" },
+      nylonUnits: { name: "النايلون", min: 2, unit: "حصة" }
+    };
+
+    const stockAlertEl = document.getElementById("stockAlert");
+    onSnapshot(invDocRef, (snap) => {
+      if (!snap.exists()) { stockAlertEl.style.display = "none"; return; }
+      const data = snap.data();
+      const lowItems = [];
+      Object.keys(STOCK_RULES).forEach(k => {
+        const val = Number(data[k] || 0);
+        if (val < STOCK_RULES[k].min) {
+          lowItems.push(`${STOCK_RULES[k].name} (${Math.round(val)} ${STOCK_RULES[k].unit})`);
+        }
+      });
+      if (lowItems.length) {
+        stockAlertEl.innerHTML = `⚠️ ناقص في المخزن: ${lowItems.join("، ")} <a href="stor.html">فتح المخزن</a>`;
+        stockAlertEl.style.display = "block";
+      } else {
+        stockAlertEl.style.display = "none";
+      }
+    });
 
     const rawInput = document.getElementById("rawText");
     const imageInput = document.getElementById("imageInput");

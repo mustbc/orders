@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الحسابات والمواد - mony</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; }
+    .wrapper { max-width: 900px; margin: 0 auto; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 22px; color: #1e293b; }
+    .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      text-decoration: none;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .nav-btn.blue { background: #2563eb; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      border-right: 5px solid #2563eb;
+    }
+    .stat-card.green { border-right-color: #16a34a; }
+    .stat-card.red { border-right-color: #dc2626; }
+    .stat-card.purple { border-right-color: #7c3aed; }
+    .stat-label { font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 6px; }
+    .stat-val { font-size: 20px; font-weight: 800; color: #0f172a; }
+    .stat-sub { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .cat-box {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+    .cat-box .name { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .cat-box .num { font-size: 16px; font-weight: 800; color: #0f172a; }
+
+    .panel {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      margin-bottom: 16px;
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 17px; color: #1e293b; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #f8fafc;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #2563eb; background: #ffffff; }
+    .btn-add {
+      grid-column: 1 / -1;
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .btn-add:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .filter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: #f8fafc;
+    }
+    .item-main { display: flex; flex-direction: column; gap: 3px; }
+    .item-title { font-size: 14px; font-weight: 800; color: #0f172a; }
+    .item-meta { font-size: 12px; color: #64748b; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+    .badge.wood { background: #fef3c7; color: #92400e; }
+    .badge.paint { background: #fce7f3; color: #9d174d; }
+    .badge.other { background: #e2e8f0; color: #334155; }
+    .badge.buy { background: #dcfce7; color: #166534; }
+
+    .item-right { display: flex; align-items: center; gap: 10px; }
+    .amount-neg { font-size: 15px; font-weight: 800; color: #dc2626; }
+    .amount-pos { font-size: 15px; font-weight: 800; color: #16a34a; }
+    .btn-del {
+      border: none;
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-select {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .empty { text-align: center; color: #64748b; padding: 20px; font-size: 14px; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      z-index: 99;
+    }
+    .toast.err { background: #991b1b; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="header">
+      <h1>الحسابات والكلف والمواد</h1>
+      <div class="nav-btns">
+        <a href="index.html" class="nav-btn blue">+ حجز جديد</a>
+        <a href="cost.html" class="nav-btn">قائمة الزبائن</a>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="stat-card green">
+        <div class="stat-label">إجمالي المبيعات (من الحجوزات)</div>
+        <div class="stat-val" id="totalSales">0 د.ع</div>
+        <div class="stat-sub">
+          احتساب:
+          <select id="salesMode" class="mode-select">
+            <option value="done">المكتملة فقط (تم الإنجاز)</option>
+            <option value="all">كل الحجوزات</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="stat-card red">
+        <div class="stat-label">إجمالي الصرف والمشتريات</div>
+        <div class="stat-val" id="totalExpenses">0 د.ع</div>
+        <div class="stat-sub" id="expCountSub">0 قيد مصروفات</div>
+      </div>
+
+      <div class="stat-card purple">
+        <div class="stat-label">صافي الربح</div>
+        <div class="stat-val" id="netProfit">0 د.ع</div>
+        <div class="stat-sub">المبيعات ناقص المواد والمشتريات</div>
+      </div>
+    </div>
+
+    <div class="cat-grid">
+      <div class="cat-box">
+        <div class="name">🪵 خشب</div>
+        <div class="num" id="sumWood">0 د.ع</div>
+      </div>
+      <div class="cat-box">
+        <div class="name">🎨 صبغ</div>
+        <div class="num" id="sumPaint">0 د.ع</div>
+      </div>
+      <div class="cat-box">
+        <div class="name">🔩 مواد أخرى (براغي، نايلون)</div>
+        <div class="num" id="sumOther">0 د.ع</div>
+      </div>
+      <div class="cat-box">
+        <div class="name">🛒 المشتريات</div>
+        <div class="num" id="sumBuy">0 د.ع</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>إضافة صرف مواد أو مشتريات</h2>
+      <div class="form-grid">
+        <div>
+          <label for="catSelect">القسم</label>
+          <select id="catSelect">
+            <option value="خشب">خشب</option>
+            <option value="صبغ">صبغ</option>
+            <option value="مواد أخرى">مواد أخرى (براغي، نايلون...)</option>
+            <option value="مشتريات">مشتريات</option>
+          </select>
+        </div>
+        <div>
+          <label for="itemTitle">اسم المادة / البيان</label>
+          <input type="text" id="itemTitle" placeholder="مثال: لوح خشب / براغي ونايلون..." />
+        </div>
+        <div>
+          <label for="itemAmount">المبلغ المصروف (دينار)</label>
+          <input type="number" id="itemAmount" placeholder="مثال: 25000" />
+        </div>
+        <div>
+          <label for="itemNote">الكمية / ملاحظات (اختياري)</label>
+          <input type="text" id="itemNote" placeholder="مثال: 3 ألواح..." />
+        </div>
+        <div>
+          <label for="itemDate">التاريخ</label>
+          <input type="date" id="itemDate" />
+        </div>
+        <button class="btn-add" id="addExpBtn" type="button">حفظ المصروف في Firebase</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="filter-row">
+        <h2 style="margin:0;">سجل المواد والمشتريات</h2>
+        <div class="tabs">
+          <button class="tab active" data-cat="all">الكل</button>
+          <button class="tab" data-cat="خشب">خشب</button>
+          <button class="tab" data-cat="صبغ">صبغ</button>
+          <button class="tab" data-cat="مواد أخرى">مواد أخرى</button>
+          <button class="tab" data-cat="مشتريات">مشتريات</button>
+        </div>
+      </div>
+      <div id="expensesList">
+        <div class="empty">جاري تحميل السجل من Firebase...</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>ملخص أسعار البيع من الزبائن</h2>
+      <div id="salesList">
+        <div class="empty">جاري تحميل المبيعات...</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
+      authDomain: "orders-32a96.firebaseapp.com",
+      projectId: "orders-32a96",
+      storageBucket: "orders-32a96.firebasestorage.app",
+      messagingSenderId: "68290388314",
+      appId: "1:68290388314:web:6804177e66bdc797b21363",
+      measurementId: "G-HLPKQXWZ19"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const bookingsRef = collection(db, "bookings");
+    const expensesRef = collection(db, "expenses");
+
+    let allBookings = [];
+    let allExpenses = [];
+    let currentCat = "all";
+
+    const catEl = document.getElementById("catSelect");
+    const titleEl = document.getElementById("itemTitle");
+    const amountEl = document.getElementById("itemAmount");
+    const noteEl = document.getElementById("itemNote");
+    const dateEl = document.getElementById("itemDate");
+    const addExpBtn = document.getElementById("addExpBtn");
+    const salesModeEl = document.getElementById("salesMode");
+    const toastEl = document.getElementById("toast");
+
+    dateEl.value = new Date().toISOString().slice(0, 10);
+
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = isError ? "toast err" : "toast";
+      toastEl.style.display = "block";
+      setTimeout(() => { toastEl.style.display = "none"; }, 3500);
+    }
+
+    function parsePrice(val) {
+      if (!val) return 0;
+      const eng = String(val)
+        .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .replace(/,/g, "");
+      const m = eng.match(/\d+(?:\.\d+)?/);
+      if (!m) return 0;
+      let num = parseFloat(m[0]);
+      if (/ألف|الف/.test(eng) && num < 1000) num *= 1000;
+      return num;
+    }
+
+    function fmt(num) {
+      return Math.round(num).toLocaleString("en-US") + " د.ع";
+    }
+
+    function badgeClass(cat) {
+      if (cat === "خشب") return "wood";
+      if (cat === "صبغ") return "paint";
+      if (cat === "مواد أخرى") return "other";
+      return "buy";
+    }
+
+    onSnapshot(query(bookingsRef, orderBy("createdAt", "desc")), (snap) => {
+      allBookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderAll();
+    });
+
+    onSnapshot(query(expensesRef, orderBy("createdAt", "desc")), (snap) => {
+      allExpenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderAll();
+    });
+
+    function renderAll() {
+      const mode = salesModeEl.value;
+      const qualifyingBookings = mode === "done"
+        ? allBookings.filter(b => b.status === "done")
+        : allBookings;
+
+      const totalSales = qualifyingBookings.reduce((sum, b) => sum + parsePrice(b.price), 0);
+      const totalExp = allExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const profit = totalSales - totalExp;
+
+      document.getElementById("totalSales").textContent = fmt(totalSales);
+      document.getElementById("totalExpenses").textContent = fmt(totalExp);
+      document.getElementById("expCountSub").textContent = `${allExpenses.length} قيد مصروفات`;
+      document.getElementById("netProfit").textContent = fmt(profit);
+      document.getElementById("netProfit").style.color = profit >= 0 ? "#16a34a" : "#dc2626";
+
+      const sumBy = (cat) => allExpenses.filter(e => e.category === cat).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      document.getElementById("sumWood").textContent = fmt(sumBy("خشب"));
+      document.getElementById("sumPaint").textContent = fmt(sumBy("صبغ"));
+      document.getElementById("sumOther").textContent = fmt(sumBy("مواد أخرى"));
+      document.getElementById("sumBuy").textContent = fmt(sumBy("مشتريات"));
+
+      const expListEl = document.getElementById("expensesList");
+      const filteredExp = currentCat === "all"
+        ? allExpenses
+        : allExpenses.filter(e => e.category === currentCat);
+
+      if (!filteredExp.length) {
+        expListEl.innerHTML = `<div class="empty">لا توجد قيود مسجلة في هذا القسم</div>`;
+      } else {
+        expListEl.innerHTML = "";
+        filteredExp.forEach(e => {
+          const row = document.createElement("div");
+          row.className = "list-item";
+          row.innerHTML = `
+            <div class="item-main">
+              <div class="item-title">
+                <span class="badge ${badgeClass(e.category)}">${e.category}</span>
+                ${e.title}
+              </div>
+              <div class="item-meta">${e.date || ""} ${e.note ? "• " + e.note : ""}</div>
+            </div>
+          `;
+          const right = document.createElement("div");
+          right.className = "item-right";
+          right.innerHTML = `<span class="amount-neg">- ${fmt(Number(e.amount) || 0)}</span>`;
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn-del";
+          delBtn.textContent = "حذف";
+          delBtn.onclick = async () => {
+            if (confirm("حذف هذا القيد؟")) {
+              await deleteDoc(doc(db, "expenses", e.id));
+              showToast("تم الحذف");
+            }
+          };
+          right.appendChild(delBtn);
+          row.appendChild(right);
+          expListEl.appendChild(row);
+        });
+      }
+
+      const salesListEl = document.getElementById("salesList");
+      if (!qualifyingBookings.length) {
+        salesListEl.innerHTML = `<div class="empty">لا توجد حجوزات مطابقة</div>`;
+      } else {
+        salesListEl.innerHTML = "";
+        qualifyingBookings.forEach(b => {
+          const p = parsePrice(b.price);
+          const row = document.createElement("div");
+          row.className = "list-item";
+          row.innerHTML = `
+            <div class="item-main">
+              <div class="item-title">${b.customerName || "زبون"}</div>
+              <div class="item-meta">${b.status === "done" ? "تم الإنجاز" : "تحت العمل"} ${b.address ? "• " + b.address : ""}</div>
+            </div>
+            <div class="item-right">
+              <span class="amount-pos">+ ${fmt(p)}</span>
+            </div>
+          `;
+          salesListEl.appendChild(row);
+        });
+      }
+    }
+
+    addExpBtn.addEventListener("click", async () => {
+      const title = titleEl.value.trim();
+      const amount = Number(amountEl.value);
+      if (!title || !amount || amount <= 0) {
+        return showToast("أدخل اسم المادة والمبلغ بشكل صحيح", true);
+      }
+
+      addExpBtn.disabled = true;
+      addExpBtn.textContent = "جاري الحفظ...";
+      try {
+        await addDoc(expensesRef, {
+          category: catEl.value,
+          title,
+          amount,
+          note: noteEl.value.trim(),
+          date: dateEl.value || new Date().toISOString().slice(0, 10),
+          createdAt: serverTimestamp()
+        });
+        titleEl.value = "";
+        amountEl.value = "";
+        noteEl.value = "";
+        showToast("تم حفظ المصروف في Firebase بنجاح");
+      } catch {
+        showToast("تعذر الحفظ، تأكد من اتصال الإنترنت", true);
+      } finally {
+        addExpBtn.disabled = false;
+        addExpBtn.textContent = "حفظ المصروف في Firebase";
+      }
+    });
+
+    salesModeEl.addEventListener("change", renderAll);
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentCat = tab.dataset.cat;
+        renderAll();
+      });
+    });
+  </script>
+</body>
+</html>

@@ -119,6 +119,31 @@
     .badge-done { background: #d1fae5; color: #065f46; }
     .badge-arch { background: #e5e7eb; color: #374151; }
 
+    .btn-del {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-del:hover { background: #fecaca; }
+    .btn-del:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-clear-all {
+      background: #fff1f2;
+      color: #be123c;
+      border: 1px solid #fda4af;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-clear-all:hover { background: #ffe4e6; }
+
     .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
@@ -229,6 +254,7 @@
       <div class="section">
         <div class="section-header">
           <h2>🛒 سجل المشتريات والنثرية (تُخصم من رأس المال)</h2>
+          <button id="clearAllPurchasesBtn" class="btn-clear-all" style="display:none;">🧹 مسح كل السجل</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -238,6 +264,7 @@
                 <th>النوع</th>
                 <th>المبلغ المصروف</th>
                 <th>تاريخ الشراء</th>
+                <th>إجراء</th>
               </tr>
             </thead>
             <tbody id="purchasesTbody"></tbody>
@@ -249,7 +276,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -272,6 +299,8 @@
       "2s_70":  { label: "رفين — 70 سم",     sell: 68000, matCost: 27560 },
       "2s_100": { label: "رفين — 100 سم",    sell: 85000, matCost: 38510 }
     };
+
+    let currentPurchaseIds = [];
 
     function fmtIQD(n) {
       return Number(n || 0).toLocaleString("en-US") + " د.ع";
@@ -343,6 +372,37 @@
         .replace(/"/g, "&quot;");
     }
 
+    async function deletePurchase(id, btn) {
+      if (!confirm("هل تريد حذف هذا السجل من المشتريات؟")) return;
+      btn.disabled = true;
+      btn.textContent = "جاري الحذف...";
+      try {
+        await deleteDoc(doc(db, "purchase_logs", id));
+        await loadData();
+      } catch (err) {
+        alert("تعذر الحذف: " + err.message);
+        btn.disabled = false;
+        btn.textContent = "🗑️ حذف";
+      }
+    }
+
+    document.getElementById("clearAllPurchasesBtn").addEventListener("click", async () => {
+      if (!currentPurchaseIds.length) return;
+      if (!confirm(`هل أنت متأكد من حذف جميع سجلات المشتريات (${currentPurchaseIds.length} سجل)؟ لا يمكن التراجع!`)) return;
+      const btn = document.getElementById("clearAllPurchasesBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري المسح...";
+      try {
+        await Promise.all(currentPurchaseIds.map(id => deleteDoc(doc(db, "purchase_logs", id))));
+        await loadData();
+      } catch (err) {
+        alert("حدث خطأ أثناء المسح: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🧹 مسح كل السجل";
+      }
+    });
+
     async function loadData() {
       try {
         const [bookingsSnap, purchasesSnap] = await Promise.all([
@@ -370,6 +430,10 @@
         purchases.sort((a, b) =>
           toMillis(b.createdAt || b.date) - toMillis(a.createdAt || a.date)
         );
+
+        currentPurchaseIds = purchases.map(p => p.id);
+        document.getElementById("clearAllPurchasesBtn").style.display =
+          purchases.length ? "inline-block" : "none";
 
         let totalSales = 0;
         let totalMatCost = 0;
@@ -405,7 +469,7 @@
         let extraTotal = 0;
 
         const purchaseRows = purchases.map(p => {
-          const cost = Number(p.cost || p.amount || p.price || 0);
+          const cost = Number(p.cost || p.totalCost || p.amount || p.price || 0);
           const isExtra = Boolean(p.isExtra);
           if (isExtra) extraTotal += cost;
           else wholesaleTotal += cost;
@@ -422,6 +486,7 @@
               <td>${typeBadge}</td>
               <td class="num-neg">${fmtIQD(cost)}</td>
               <td>${fmtDate(p.createdAt || p.date)}</td>
+              <td><button class="btn-del" data-id="${esc(p.id)}">🗑️ حذف</button></td>
             </tr>
           `;
         });
@@ -446,8 +511,13 @@
         document.getElementById("salesTbody").innerHTML =
           salesRows.length ? salesRows.join("") : `<tr><td colspan="6" class="empty">لا توجد مبيعات منجزة بعد.</td></tr>`;
 
-        document.getElementById("purchasesTbody").innerHTML =
-          purchaseRows.length ? purchaseRows.join("") : `<tr><td colspan="4" class="empty">لا توجد مشتريات مسجلة بعد.</td></tr>`;
+        const purchasesTbody = document.getElementById("purchasesTbody");
+        purchasesTbody.innerHTML =
+          purchaseRows.length ? purchaseRows.join("") : `<tr><td colspan="5" class="empty">لا توجد مشتريات مسجلة بعد.</td></tr>`;
+
+        purchasesTbody.querySelectorAll(".btn-del").forEach(btn => {
+          btn.addEventListener("click", () => deletePurchase(btn.dataset.id, btn));
+        });
 
         document.getElementById("loadingBox").style.display = "none";
         document.getElementById("mainContent").style.display = "block";

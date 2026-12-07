@@ -67,7 +67,7 @@
       <div class="stat-card red">
         <div class="stat-label">كلفة المواد + التوصيل (للمبيعات)</div>
         <div class="stat-val" id="totalCost">0 د.ع</div>
-        <div class="stat-sub">تشمل الخشب والمواد والمستهلكات</div>
+        <div class="stat-sub">تشمل الخشب والمواد والكفوف وكاغد الجام</div>
       </div>
       <div class="stat-card purple">
         <div class="stat-label">صافي الربح</div>
@@ -82,7 +82,7 @@
     </div>
 
     <div class="panel">
-      <h2>أحجام الستاندات الستة (تسجيل بيع مباشر مع خصم من المخزن)</h2>
+      <h2>أحجام الستاندات الستة (تسجيل بيع مع خصم الكميات من المخزن)</h2>
       <div class="stands-grid" id="standsGrid"></div>
     </div>
 
@@ -115,24 +115,20 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const bookingsRef = collection(db, "bookings");
-    const invDocRef = doc(db, "workshop", "inventory");
+    const invDocRef = doc(db, "workshop", "inventory_qty");
     const salesLogsRef = collection(db, "sales_logs");
     const purchaseLogsRef = collection(db, "purchase_logs");
 
     const STANDS = [
-      { id: "1s_60", name: "رف واحد — 60 سم", sell: 50000, woodCm: 580, damlook: 2000, sealer: 2000, nylon: 1000, screws: 250, thinner: 500, sandpaper: 250, gloves: 250 },
-      { id: "1s_75", name: "رف واحد — 75 سم", sell: 60000, woodCm: 616, damlook: 2000, sealer: 2000, nylon: 1000, screws: 250, thinner: 500, sandpaper: 250, gloves: 250 },
-      { id: "1s_100", name: "رف واحد — 100 سم", sell: 65000, woodCm: 920, damlook: 3000, sealer: 3500, nylon: 1500, screws: 500, thinner: 500, sandpaper: 250, gloves: 250 },
-      { id: "2s_60", name: "رفين — 60 سم", sell: 65000, woodCm: 793, damlook: 3000, sealer: 3500, nylon: 1500, screws: 500, thinner: 500, sandpaper: 250, gloves: 250 },
-      { id: "2s_70", name: "رفين — 70 سم", sell: 68000, woodCm: 868, damlook: 3000, sealer: 3500, nylon: 1500, screws: 500, thinner: 500, sandpaper: 250, gloves: 250 },
-      { id: "2s_100", name: "رفين — 100 سم", sell: 85000, woodCm: 1253, damlook: 4000, sealer: 5000, nylon: 2000, screws: 750, thinner: 500, sandpaper: 250, gloves: 250 }
+      { id: "1s_60", name: "رف واحد — 60 سم", sell: 50000, woodCm: 580, damlookMl: 667, sealerMl: 750, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 1, nylonUnits: 1, matCost: 18700 },
+      { id: "1s_75", name: "رف واحد — 75 سم", sell: 60000, woodCm: 616, damlookMl: 667, sealerMl: 750, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 1, nylonUnits: 1, matCost: 19420 },
+      { id: "1s_100", name: "رف واحد — 100 سم", sell: 65000, woodCm: 920, damlookMl: 1000, sealerMl: 1310, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5, matCost: 28750 },
+      { id: "2s_60", name: "رفين — 60 سم", sell: 65000, woodCm: 793, damlookMl: 1000, sealerMl: 1310, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5, matCost: 26210 },
+      { id: "2s_70", name: "رفين — 70 سم", sell: 68000, woodCm: 868, damlookMl: 1000, sealerMl: 1310, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5, matCost: 27710 },
+      { id: "2s_100", name: "رفين — 100 سم", sell: 85000, woodCm: 1253, damlookMl: 1333, sealerMl: 1875, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 3, nylonUnits: 2, matCost: 38660 }
     ];
 
-    function standCost(s) {
-      return (s.woodCm * 20) + s.damlook + s.sealer + s.nylon + s.screws + s.thinner + s.sandpaper + s.gloves;
-    }
-
-    let inventory = { woodCm: 580, damlook: 6000, sealer: 12000, screws: 250, nylon: 0, thinner: 5000, sandpaper: 2500, gloves: 2500 };
+    let inventory = { woodCm: 0, damlookMl: 0, sealerMl: 0, glovesPairs: 0, sandpaperPcs: 0, thinnerUnits: 0, screwsUnits: 0, nylonUnits: 0 };
     let bookings = [], salesLogs = [], purchaseLogs = [];
     const toastEl = document.getElementById("toast");
 
@@ -154,34 +150,33 @@
     onSnapshot(query(purchaseLogsRef, orderBy("createdAt", "desc")), (snap) => { purchaseLogs = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderSummaryAndLogs(); });
 
     async function deductAndRecordSale(stand, sellPrice, deliveryCost, labelName, bookingId = "") {
-      const matCost = standCost(stand);
       const nextInv = {
         woodCm: Math.max(0, (inventory.woodCm || 0) - stand.woodCm),
-        damlook: Math.max(0, (inventory.damlook || 0) - stand.damlook),
-        sealer: Math.max(0, (inventory.sealer || 0) - stand.sealer),
-        nylon: Math.max(0, (inventory.nylon || 0) - stand.nylon),
-        screws: Math.max(0, (inventory.screws || 0) - stand.screws),
-        thinner: Math.max(0, (inventory.thinner || 0) - stand.thinner),
-        sandpaper: Math.max(0, (inventory.sandpaper || 0) - stand.sandpaper),
-        gloves: Math.max(0, (inventory.gloves || 0) - stand.gloves)
+        damlookMl: Math.max(0, (inventory.damlookMl || 0) - stand.damlookMl),
+        sealerMl: Math.max(0, (inventory.sealerMl || 0) - stand.sealerMl),
+        glovesPairs: Math.max(0, (inventory.glovesPairs || 0) - stand.glovesPairs),
+        sandpaperPcs: Math.max(0, (inventory.sandpaperPcs || 0) - stand.sandpaperPcs),
+        thinnerUnits: Math.max(0, (inventory.thinnerUnits || 0) - stand.thinnerUnits),
+        screwsUnits: Math.max(0, (inventory.screwsUnits || 0) - stand.screwsUnits),
+        nylonUnits: Math.max(0, (inventory.nylonUnits || 0) - stand.nylonUnits)
       };
       await setDoc(invDocRef, nextInv);
       await addDoc(salesLogsRef, {
         title: `${labelName} (${stand.name})`, standId: stand.id, sellPrice: Number(sellPrice),
-        matCost, deliveryCost: Number(deliveryCost || 0), profit: Number(sellPrice) - matCost - Number(deliveryCost || 0),
+        matCost: stand.matCost, deliveryCost: Number(deliveryCost || 0), profit: Number(sellPrice) - stand.matCost - Number(deliveryCost || 0),
         createdAt: serverTimestamp()
       });
       if (bookingId) await updateDoc(doc(db, "bookings", bookingId), { accounted: true, standId: stand.id });
-      showToast("تم احتساب الربح وخصم المواد من المخزن!");
+      showToast("تم احتساب الربح وخصم الكميات من المخزن!");
     }
 
     function renderStandsGrid() {
       const grid = document.getElementById("standsGrid"); grid.innerHTML = "";
       STANDS.forEach(s => {
-        const c = standCost(s), card = document.createElement("div"); card.className = "stand-card";
+        const card = document.createElement("div"); card.className = "stand-card";
         card.innerHTML = `
           <div class="stand-title">${s.name}</div>
-          <div class="stand-meta">خشب: ${s.woodCm} سم (${fmt(s.woodCm * 20)})<br>كلفة المواد: <b>${fmt(c)}</b><br>بيع: <b>${fmt(s.sell)}</b> • ربح: <b style="color:#16a34a;">${fmt(s.sell - c)}</b></div>
+          <div class="stand-meta">خشب: ${s.woodCm} سم • كفوف: ${s.glovesPairs} زوج • جام: ${s.sandpaperPcs} قطع<br>كلفة المواد: <b>${fmt(s.matCost)}</b><br>بيع: <b>${fmt(s.sell)}</b> • ربح: <b style="color:#16a34a;">${fmt(s.sell - s.matCost)}</b></div>
           <div class="item-controls"><input type="number" class="deliv-in" value="0" style="width:95px;" /><button class="btn-green sell-btn" type="button">تسجيل بيع وخصم</button></div>`;
         card.querySelector(".sell-btn").onclick = async () => deductAndRecordSale(s, s.sell, Number(card.querySelector(".deliv-in").value || 0), "بيع مباشر");
         grid.appendChild(card);

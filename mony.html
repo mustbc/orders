@@ -15,7 +15,7 @@
     .nav-btn.blue { background: #2563eb; }
     .nav-btn.green { background: #16a34a; }
     .nav-btn.amber { background: #d97706; }
-
+    .nav-btn.gray { background: #475569; }
     .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat-card { background: #ffffff; padding: 16px; border-radius: 14px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); border-right: 5px solid #2563eb; }
     .stat-card.green { border-right-color: #16a34a; }
@@ -24,7 +24,6 @@
     .stat-label { font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 6px; }
     .stat-val { font-size: 20px; font-weight: 800; color: #0f172a; }
     .stat-sub { font-size: 11px; color: #64748b; margin-top: 4px; }
-
     .panel { background: #ffffff; border-radius: 16px; padding: 18px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); margin-bottom: 16px; }
     .panel h2 { margin: 0 0 12px; font-size: 17px; color: #1e293b; }
     .list-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 8px; background: #f8fafc; }
@@ -42,41 +41,41 @@
       <div class="nav-btns">
         <a href="index.html" class="nav-btn blue">+ حجز جديد</a>
         <a href="cost.html" class="nav-btn">الزبائن</a>
-        <a href="mony.html" class="nav-btn green">الحسابات</a>
+        <a href="archif.html" class="nav-btn gray">الأرشيف</a>
         <a href="stor.html" class="nav-btn amber">المخزن</a>
       </div>
     </div>
 
     <div class="summary-grid">
       <div class="stat-card green">
-        <div class="stat-label">إجمالي المبيعات (تم الإنجاز فقط)</div>
+        <div class="stat-label">إجمالي المبيعات (تم الإنجاز + المؤرشف)</div>
         <div class="stat-val" id="totalSales">0 د.ع</div>
         <div class="stat-sub" id="salesCountSub">0 ستاند منجز</div>
       </div>
       <div class="stat-card red">
-        <div class="stat-label">إجمالي كلفة المواد المستهلكة</div>
+        <div class="stat-label">كلفة المواد + المشتريات الإضافية</div>
         <div class="stat-val" id="totalCost">0 د.ع</div>
-        <div class="stat-sub">تشمل الخشب والمواد والكفوف وكاغد الجام</div>
+        <div class="stat-sub" id="extraSub">منها 0 د.ع مشتريات إضافية</div>
       </div>
       <div class="stat-card purple">
-        <div class="stat-label">صافي الربح</div>
+        <div class="stat-label">صافي الربح النهائي</div>
         <div class="stat-val" id="netProfit">0 د.ع</div>
-        <div class="stat-sub">المبيعات ناقص كلفة المواد</div>
+        <div class="stat-sub">بعد خصم المواد والمشتريات الإضافية</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">مجموع صرف المشتريات</div>
+        <div class="stat-label">مجموع صرف المشتريات (للمخزن)</div>
         <div class="stat-val" id="totalSpent">0 د.ع</div>
-        <div class="stat-sub">من صفحة المخزن</div>
+        <div class="stat-sub">شراء المواد الأساسية</div>
       </div>
     </div>
 
     <div class="panel">
       <h2>الطلبات المكتملة المحتسبة تلقائياً</h2>
-      <div id="doneList"><div class="empty">لا توجد طلبات مكتملة (تم الإنجاز) بعد</div></div>
+      <div id="doneList"><div class="empty">لا توجد طلبات مكتملة بعد</div></div>
     </div>
 
     <div class="panel">
-      <h2>سجل مشتريات المخزن</h2>
+      <h2>سجل المشتريات (الأساسية والإضافية)</h2>
       <div id="purchasesList"><div class="empty">لا توجد مشتريات مسجلة بعد</div></div>
     </div>
   </div>
@@ -101,93 +100,63 @@
     const purchaseLogsRef = collection(db, "purchase_logs");
 
     const STANDS = [
-      { id: "1s_60", name: "رف واحد — 60 سم", sell: 50000, matCost: 18700 },
-      { id: "1s_75", name: "رف واحد — 75 سم", sell: 60000, matCost: 19420 },
-      { id: "1s_100", name: "رف واحد — 100 سم", sell: 65000, matCost: 28750 },
-      { id: "2s_60", name: "رفين — 60 سم", sell: 65000, matCost: 26210 },
-      { id: "2s_70", name: "رفين — 70 سم", sell: 68000, matCost: 27710 },
-      { id: "2s_100", name: "رفين — 100 سم", sell: 85000, matCost: 38660 }
+      { id: "1s_60", name: "رف واحد — 60 سم", sell: 50000, matCost: 18550 },
+      { id: "1s_75", name: "رف واحد — 75 سم", sell: 60000, matCost: 19270 },
+      { id: "1s_100", name: "رف واحد — 100 سم", sell: 65000, matCost: 28600 },
+      { id: "2s_60", name: "رفين — 60 سم", sell: 65000, matCost: 26060 },
+      { id: "2s_70", name: "رفين — 70 سم", sell: 68000, matCost: 27560 },
+      { id: "2s_100", name: "رفين — 100 سم", sell: 85000, matCost: 38510 }
     ];
 
     function getStandForItem(item) {
-      const w = parseInt(item.widthCm || item.size || "0", 10);
-      const sh = item.shelves || "";
-      if (sh === "رفين") {
-        if (w === 100) return STANDS[5];
-        if (w === 70 || w === 75) return STANDS[4];
-        return STANDS[3];
-      }
-      if (sh === "رف واحد") {
-        if (w === 100) return STANDS[2];
-        if (w === 75 || w === 70) return STANDS[1];
-        return STANDS[0];
-      }
-      if (w === 75) return STANDS[1];
-      if (w === 70) return STANDS[4];
-      if (w === 100) return STANDS[2];
-      return STANDS[0];
+      const w = parseInt(item.widthCm || item.size || "0", 10), sh = item.shelves || "";
+      if (sh === "رفين") { if (w === 100) return STANDS[5]; if (w === 70 || w === 75) return STANDS[4]; return STANDS[3]; }
+      if (sh === "رف واحد") { if (w === 100) return STANDS[2]; if (w === 75 || w === 70) return STANDS[1]; return STANDS[0]; }
+      if (w === 75) return STANDS[1]; if (w === 70) return STANDS[4]; if (w === 100) return STANDS[2]; return STANDS[0];
     }
 
     function fmt(n) { return Math.round(n || 0).toLocaleString("en-US") + " د.ع"; }
     function parsePrice(val) {
       if (!val) return 0;
       const eng = String(val).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g, "");
-      const m = eng.match(/\d+(?:\.\d+)?/);
-      if (!m) return 0;
-      let num = parseFloat(m[0]);
-      if (/ألف|الف/.test(eng) && num < 1000) num *= 1000;
-      return num;
+      const m = eng.match(/\d+(?:\.\d+)?/); if (!m) return 0;
+      let num = parseFloat(m[0]); if (/ألف|الف/.test(eng) && num < 1000) num *= 1000; return num;
     }
 
     let bookings = [], purchaseLogs = [];
-
-    onSnapshot(query(bookingsRef, orderBy("createdAt", "desc")), (snap) => {
-      bookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderAll();
-    });
-
-    onSnapshot(query(purchaseLogsRef, orderBy("createdAt", "desc")), (snap) => {
-      purchaseLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderAll();
-    });
+    onSnapshot(query(bookingsRef, orderBy("createdAt", "desc")), (snap) => { bookings = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); });
+    onSnapshot(query(purchaseLogsRef, orderBy("createdAt", "desc")), (snap) => { purchaseLogs = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); });
 
     function renderAll() {
       const doneBookings = bookings.filter(b => b.status === "done");
-      let totalSales = 0, totalCost = 0;
+      let totalSales = 0, standsCost = 0;
 
       const doneEl = document.getElementById("doneList");
       if (!doneBookings.length) {
-        doneEl.innerHTML = `<div class="empty">لا توجد طلبات مكتملة (تم الإنجاز) بعد</div>`;
+        doneEl.innerHTML = `<div class="empty">لا توجد طلبات مكتملة بعد</div>`;
       } else {
         doneEl.innerHTML = "";
         doneBookings.forEach(b => {
-          const stand = getStandForItem(b);
-          const sell = parsePrice(b.price) || stand.sell;
-          const profit = sell - stand.matCost;
-          totalSales += sell;
-          totalCost += stand.matCost;
-
-          const row = document.createElement("div");
-          row.className = "list-item";
-          row.innerHTML = `
-            <div class="item-main">
-              <div class="item-title">🟢 ${b.customerName || "زبون"} (${stand.name})</div>
-              <div class="item-meta">سعر البيع: ${fmt(sell)} • كلفة المواد: ${fmt(stand.matCost)}</div>
-            </div>
-            <b style="color:#16a34a;">ربح: ${fmt(profit)}</b>`;
+          const stand = getStandForItem(b), sell = parsePrice(b.price) || stand.sell, profit = sell - stand.matCost;
+          totalSales += sell; standsCost += stand.matCost;
+          const row = document.createElement("div"); row.className = "list-item";
+          row.innerHTML = `<div class="item-main"><div class="item-title">🟢 ${b.customerName || "زبون"} (${stand.name}) ${b.archived ? "• مؤرشف" : ""}</div><div class="item-meta">بيع: ${fmt(sell)} • كلفة مواد: ${fmt(stand.matCost)}</div></div><b style="color:#16a34a;">ربح: ${fmt(profit)}</b>`;
           doneEl.appendChild(row);
         });
       }
 
-      const profit = totalSales - totalCost;
-      const totalSpent = purchaseLogs.reduce((s, x) => s + (x.cost || 0), 0);
+      const extraCost = purchaseLogs.filter(p => p.isExtra).reduce((s, x) => s + (x.cost || 0), 0);
+      const baseSpent = purchaseLogs.filter(p => !p.isExtra).reduce((s, x) => s + (x.cost || 0), 0);
+      const totalCombinedCost = standsCost + extraCost;
+      const profit = totalSales - totalCombinedCost;
 
       document.getElementById("totalSales").textContent = fmt(totalSales);
       document.getElementById("salesCountSub").textContent = `${doneBookings.length} ستاند منجز`;
-      document.getElementById("totalCost").textContent = fmt(totalCost);
+      document.getElementById("totalCost").textContent = fmt(totalCombinedCost);
+      document.getElementById("extraSub").textContent = `منها ${fmt(extraCost)} مشتريات إضافية`;
       document.getElementById("netProfit").textContent = fmt(profit);
       document.getElementById("netProfit").style.color = profit >= 0 ? "#16a34a" : "#dc2626";
-      document.getElementById("totalSpent").textContent = fmt(totalSpent);
+      document.getElementById("totalSpent").textContent = fmt(baseSpent);
 
       const pEl = document.getElementById("purchasesList");
       if (!purchaseLogs.length) {
@@ -195,21 +164,11 @@
       } else {
         pEl.innerHTML = "";
         purchaseLogs.forEach(p => {
-          const row = document.createElement("div");
-          row.className = "list-item";
-          row.innerHTML = `
-            <div class="item-main">
-              <div class="item-title">🔵 ${p.title}</div>
-              <div class="item-meta">أُضيف للمخزن</div>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <b style="color:#dc2626;">- ${fmt(p.cost)}</b>
-            </div>`;
-          const delBtn = document.createElement("button");
-          delBtn.className = "btn-del"; delBtn.textContent = "حذف";
+          const row = document.createElement("div"); row.className = "list-item";
+          row.innerHTML = `<div class="item-main"><div class="item-title">${p.isExtra ? "🟣" : "🔵"} ${p.title}</div><div class="item-meta">${p.isExtra ? "يُطرح من صافي الربح" : "مواد مخزن أساسية"}</div></div><div style="display:flex; align-items:center; gap:8px;"><b style="color:#dc2626;">- ${fmt(p.cost)}</b></div>`;
+          const delBtn = document.createElement("button"); delBtn.className = "btn-del"; delBtn.textContent = "حذف";
           delBtn.onclick = async () => { if (confirm("حذف هذا القيد؟")) await deleteDoc(doc(db, "purchase_logs", p.id)); };
-          row.lastElementChild.appendChild(delBtn);
-          pEl.appendChild(row);
+          row.lastElementChild.appendChild(delBtn); pEl.appendChild(row);
         });
       }
     }

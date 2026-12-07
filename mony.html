@@ -58,12 +58,13 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
       border-right: 4px solid #cbd5e1;
     }
-    .card.cash { border-right-color: #059669; background: #ecfdf5; }
-    .card.cash.negative { border-right-color: #dc2626; background: #fef2f2; }
+    .card.profit { border-right-color: #059669; background: #ecfdf5; }
+    .card.capital { border-right-color: #0284c7; background: #f0f9ff; }
+    .card.capital.negative { border-right-color: #dc2626; background: #fef2f2; }
     .card.sales { border-right-color: #2563eb; }
+    .card.cost-in { border-right-color: #0d9488; }
     .card.wholesale { border-right-color: #d97706; }
     .card.extra { border-right-color: #7c3aed; }
-    .card.est-profit { border-right-color: #0284c7; }
 
     .card-title {
       font-size: 13px;
@@ -76,8 +77,9 @@
       font-weight: 800;
       color: #111827;
     }
-    .card.cash .card-value { color: #065f46; }
-    .card.cash.negative .card-value { color: #991b1b; }
+    .card.profit .card-value { color: #065f46; }
+    .card.capital .card-value { color: #075985; }
+    .card.capital.negative .card-value { color: #991b1b; }
     .card-sub {
       font-size: 11.5px;
       color: #6b7280;
@@ -166,10 +168,16 @@
 
     <div id="mainContent" style="display:none;">
       <div class="summary-grid">
-        <div class="card cash" id="cashCard">
-          <div class="card-title">💵 رصيد الصندوق الفعلي (الكاش المتبقي)</div>
-          <div class="card-value" id="cashBalanceVal">0 د.ع</div>
-          <div class="card-sub">المبيعات المستحصلة − (مشتريات المخزن الأساسية + المشتريات الإضافية)</div>
+        <div class="card profit">
+          <div class="card-title">💎 الربح الصافي (على صفحة)</div>
+          <div class="card-value" id="pureProfitVal">0 د.ع</div>
+          <div class="card-sub">المبيعات − كلفة الستاندات فقط (لا يُخصم منه شيء)</div>
+        </div>
+
+        <div class="card capital" id="capitalCard">
+          <div class="card-title">🏦 رصيد رأس المال (صندوق الكلفة)</div>
+          <div class="card-value" id="capitalBalanceVal">0 د.ع</div>
+          <div class="card-sub" id="capitalSub">كلفة الستاندات الداخلة − (المشتريات الأساسية + النثرية)</div>
         </div>
 
         <div class="card sales">
@@ -178,22 +186,22 @@
           <div class="card-sub" id="salesCountSub">0 طلب منجز</div>
         </div>
 
+        <div class="card cost-in">
+          <div class="card-title">⚙️ رأس المال الداخل (مجموع الكلف)</div>
+          <div class="card-value" id="totalMatCostVal">0 د.ع</div>
+          <div class="card-sub">مجموع كلف المواد المستقطعة من المبيعات</div>
+        </div>
+
         <div class="card wholesale">
-          <div class="card-title">🪵 مشتريات المخزن الأساسية</div>
+          <div class="card-title">🪵 المشتريات الأساسية للمخزن</div>
           <div class="card-value" id="wholesaleVal">0 د.ع</div>
           <div class="card-sub">خشب، دملوك، سيلر، جفوف، كاغد، ثنر، براغي، نايلون</div>
         </div>
 
         <div class="card extra">
-          <div class="card-title">🧰 المشتريات الإضافية للورشة</div>
+          <div class="card-title">🧰 النثرية والمشتريات الإضافية</div>
           <div class="card-value" id="extraVal">0 د.ع</div>
           <div class="card-sub">لاصق، صبغ ميدو، قطن، برينة وغيرها</div>
-        </div>
-
-        <div class="card est-profit">
-          <div class="card-title">📊 ربح الشغل المباع (التقديري)</div>
-          <div class="card-value" id="netEstProfitVal">0 د.ع</div>
-          <div class="card-sub" id="estProfitSub">ربح الستاندات المباعة − المشتريات الإضافية</div>
         </div>
       </div>
 
@@ -208,8 +216,8 @@
                 <th>الزبون</th>
                 <th>الموديل</th>
                 <th>سعر البيع</th>
-                <th>كلفة مواد الستاند</th>
-                <th>ربح الستاند</th>
+                <th>الكلفة (لرأس المال)</th>
+                <th>الربح الصافي</th>
                 <th>تاريخ الإنجاز / الطلب</th>
               </tr>
             </thead>
@@ -220,7 +228,7 @@
 
       <div class="section">
         <div class="section-header">
-          <h2>🛒 سجل المشتريات (المخزن الأساسية والإضافية)</h2>
+          <h2>🛒 سجل المشتريات والنثرية (تُخصم من رأس المال)</h2>
         </div>
         <div class="table-wrap">
           <table>
@@ -228,7 +236,7 @@
               <tr>
                 <th>المادة / التفصيل</th>
                 <th>النوع</th>
-                <th>المبلغ المدفوع</th>
+                <th>المبلغ المصروف</th>
                 <th>تاريخ الشراء</th>
               </tr>
             </thead>
@@ -365,7 +373,7 @@
 
         let totalSales = 0;
         let totalMatCost = 0;
-        let standsProfit = 0;
+        let pureProfit = 0;
 
         const salesRows = doneBookings.map(b => {
           const stand = resolveStand(b);
@@ -376,7 +384,7 @@
 
           totalSales += sellPrice;
           totalMatCost += matCost;
-          standsProfit += profit;
+          pureProfit += profit;
 
           const archBadge = b.archived ? `<span class="badge badge-arch">مؤرشف</span>` : `<span class="badge badge-done">منجز</span>`;
           const dateVal = b.doneAt || b.updatedAt || b.createdAt;
@@ -405,8 +413,8 @@
           const title = p.label || p.materialName || p.item || p.note || "مشتريات";
           const qtyText = p.qtyText ? ` (${esc(p.qtyText)})` : "";
           const typeBadge = isExtra
-            ? `<span class="badge badge-extra">مشتريات إضافية</span>`
-            : `<span class="badge badge-base">مخزن أساسي</span>`;
+            ? `<span class="badge badge-extra">نثرية / إضافية</span>`
+            : `<span class="badge badge-base">مشتريات أساسية</span>`;
 
           return `
             <tr>
@@ -418,20 +426,22 @@
           `;
         });
 
-        const cashBalance = totalSales - (wholesaleTotal + extraTotal);
-        const netEstProfit = standsProfit - extraTotal;
+        const totalSpent = wholesaleTotal + extraTotal;
+        const capitalBalance = totalMatCost - totalSpent;
 
-        const cashCard = document.getElementById("cashCard");
-        cashCard.classList.toggle("negative", cashBalance < 0);
+        const capitalCard = document.getElementById("capitalCard");
+        capitalCard.classList.toggle("negative", capitalBalance < 0);
 
-        document.getElementById("cashBalanceVal").textContent = fmtIQD(cashBalance);
+        document.getElementById("pureProfitVal").textContent = fmtIQD(pureProfit);
+        document.getElementById("capitalBalanceVal").textContent = fmtIQD(capitalBalance);
+        document.getElementById("capitalSub").textContent =
+          `كلف داخلة (${fmtIQD(totalMatCost)}) − مصروفات (${fmtIQD(totalSpent)})`;
+
         document.getElementById("totalSalesVal").textContent = fmtIQD(totalSales);
         document.getElementById("salesCountSub").textContent = `${doneBookings.length} طلب منجز (نشط + مؤرشف)`;
+        document.getElementById("totalMatCostVal").textContent = fmtIQD(totalMatCost);
         document.getElementById("wholesaleVal").textContent = fmtIQD(wholesaleTotal);
         document.getElementById("extraVal").textContent = fmtIQD(extraTotal);
-        document.getElementById("netEstProfitVal").textContent = fmtIQD(netEstProfit);
-        document.getElementById("estProfitSub").textContent =
-          `ربح الستاندات (${fmtIQD(standsProfit)}) − الإضافيات (${fmtIQD(extraTotal)})`;
 
         document.getElementById("salesTbody").innerHTML =
           salesRows.length ? salesRows.join("") : `<tr><td colspan="6" class="empty">لا توجد مبيعات منجزة بعد.</td></tr>`;

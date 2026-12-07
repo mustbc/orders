@@ -30,19 +30,22 @@
       align-items: center;
       margin-bottom: 10px;
       gap: 10px;
+      flex-wrap: wrap;
     }
     h1 { margin: 0; font-size: 20px; color: #1e293b; }
     .ver { font-size: 11px; background: #e0e7ff; color: #3730a3; padding: 2px 7px; border-radius: 6px; margin-right: 4px; }
+    .nav-group { display: flex; gap: 6px; flex-wrap: wrap; }
     .nav-link {
       text-decoration: none;
       background: #0f172a;
       color: #ffffff;
-      padding: 8px 14px;
+      padding: 8px 12px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 700;
       white-space: nowrap;
     }
+    .nav-link.green { background: #16a34a; }
     .subtitle { margin: 0 0 16px; font-size: 13px; color: #64748b; }
     label {
       display: block;
@@ -161,7 +164,10 @@
   <div class="container">
     <div class="top-bar">
       <h1>مفرز الحجوزات <span class="ver">v3</span></h1>
-      <a href="cost.html" class="nav-link">قائمة الزبائن (<span id="countBadge">...</span>)</a>
+      <div class="nav-group">
+        <a href="mony.html" class="nav-link green">الحسابات</a>
+        <a href="cost.html" class="nav-link">قائمة الزبائن (<span id="countBadge">...</span>)</a>
+      </div>
     </div>
     <p class="subtitle">متصل بـ Firebase — يستخرج الطول والعرض والألوان الأربعة الثابتة</p>
 

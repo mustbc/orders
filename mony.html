@@ -3,93 +3,245 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الحسابات والأرباح - mony</title>
+  <title>الحسابات والأرباح</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; }
-    .wrapper { max-width: 940px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-    h1 { margin: 0; font-size: 22px; color: #1e293b; }
-    .nav-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-    .nav-btn { text-decoration: none; background: #0f172a; color: #ffffff; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; }
-    .nav-btn.blue { background: #2563eb; }
-    .nav-btn.green { background: #16a34a; }
-    .nav-btn.amber { background: #d97706; }
-    .nav-btn.gray { background: #475569; }
-    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .stat-card { background: #ffffff; padding: 15px; border-radius: 14px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); border-right: 5px solid #2563eb; }
-    .stat-card.green { border-right-color: #16a34a; }
-    .stat-card.red { border-right-color: #dc2626; }
-    .stat-card.purple { border-right-color: #7c3aed; background: #faf5ff; }
-    .stat-card.amber { border-right-color: #d97706; }
-    .stat-label { font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 6px; }
-    .stat-val { font-size: 19px; font-weight: 800; color: #0f172a; }
-    .stat-sub { font-size: 11px; color: #64748b; margin-top: 4px; }
-    .panel { background: #ffffff; border-radius: 16px; padding: 18px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); margin-bottom: 16px; }
-    .panel h2 { margin: 0 0 12px; font-size: 17px; color: #1e293b; }
-    .list-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 8px; background: #f8fafc; }
-    .item-main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 190px; }
-    .item-title { font-size: 14px; font-weight: 800; color: #0f172a; }
-    .item-meta { font-size: 12px; color: #64748b; }
-    .item-date { font-size: 11px; color: #475569; font-weight: 600; }
-    .btn-del { border: none; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; background: #fee2e2; color: #991b1b; }
-    .empty { text-align: center; color: #64748b; padding: 18px; font-size: 13px; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #f3f5f8;
+      color: #1f2937;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: #fff;
+      padding: 10px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .nav a {
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #374151;
+      background: #f3f4f6;
+      transition: 0.15s;
+    }
+    .nav a:hover { background: #e5e7eb; }
+    .nav a.active { background: #1d4ed8; color: #fff; }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 22px;
+      color: #111827;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border-right: 4px solid #cbd5e1;
+    }
+    .card.cash { border-right-color: #059669; background: #ecfdf5; }
+    .card.cash.negative { border-right-color: #dc2626; background: #fef2f2; }
+    .card.sales { border-right-color: #2563eb; }
+    .card.wholesale { border-right-color: #d97706; }
+    .card.extra { border-right-color: #7c3aed; }
+    .card.est-profit { border-right-color: #0284c7; }
+
+    .card-title {
+      font-size: 13px;
+      color: #4b5563;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .card-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: #111827;
+    }
+    .card.cash .card-value { color: #065f46; }
+    .card.cash.negative .card-value { color: #991b1b; }
+    .card-sub {
+      font-size: 11.5px;
+      color: #6b7280;
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+
+    .section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .section h2 {
+      margin: 0;
+      font-size: 17px;
+      color: #111827;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-base { background: #fef3c7; color: #92400e; }
+    .badge-extra { background: #ede9fe; color: #5b21b6; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-arch { background: #e5e7eb; color: #374151; }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 580px;
+    }
+    th, td {
+      padding: 10px 8px;
+      text-align: right;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th {
+      background: #f9fafb;
+      color: #374151;
+      font-weight: 700;
+    }
+    .empty {
+      text-align: center;
+      color: #6b7280;
+      padding: 20px 8px;
+      font-size: 14px;
+    }
+    .loading {
+      text-align: center;
+      padding: 30px;
+      color: #4b5563;
+      font-weight: 600;
+    }
+    .num-pos { color: #059669; font-weight: 700; }
+    .num-neg { color: #dc2626; font-weight: 700; }
   </style>
 </head>
 <body>
-  <div class="wrapper">
-    <div class="header">
-      <h1>الحسابات والأرباح</h1>
-      <div class="nav-btns">
-        <a href="index.html" class="nav-btn blue">+ حجز جديد</a>
-        <a href="cost.html" class="nav-btn">الزبائن</a>
-        <a href="archif.html" class="nav-btn gray">الأرشيف</a>
-        <a href="stor.html" class="nav-btn amber">المخزن</a>
-      </div>
-    </div>
+  <div class="container">
+    <nav class="nav">
+      <a href="index.html">➕ استخراج طلب</a>
+      <a href="cost.html">📋 الزبائن</a>
+      <a href="archif.html">📦 الأرشيف</a>
+      <a href="stor.html">🏭 المخزن</a>
+      <a href="mony.html" class="active">💰 الحسابات</a>
+    </nav>
 
-    <div class="summary-grid">
-      <div class="stat-card green">
-        <div class="stat-label">إجمالي المبيعات</div>
-        <div class="stat-val" id="totalSales">0 د.ع</div>
-        <div class="stat-sub" id="salesCountSub">0 ستاند منجز</div>
-      </div>
-      <div class="stat-card amber">
-        <div class="stat-label">ربح الستاندات (قبل النثريات)</div>
-        <div class="stat-val" id="standsProfit">0 د.ع</div>
-        <div class="stat-sub" id="standsCostSub">كلفة المواد: 0 د.ع</div>
-      </div>
-      <div class="stat-card red">
-        <div class="stat-label">المشتريات الإضافية (النثريات)</div>
-        <div class="stat-val" id="extraSpent">0 د.ع</div>
-        <div class="stat-sub">تُطرح من ربح الستاندات</div>
-      </div>
-      <div class="stat-card purple">
-        <div class="stat-label">صافي الربح النهائي (الباقي لك)</div>
-        <div class="stat-val" id="netProfit">0 د.ع</div>
-        <div class="stat-sub">ربح الستاندات - المشتريات الإضافية</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">شراء المواد الأساسية للمخزن</div>
-        <div class="stat-val" id="totalSpent">0 د.ع</div>
-        <div class="stat-sub">سجل المشتريات بالجملة</div>
-      </div>
-    </div>
+    <h1>💰 الحسابات والأرباح</h1>
 
-    <div class="panel">
-      <h2>سجل المبيعات المكتملة (مع التاريخ)</h2>
-      <div id="doneList"><div class="empty">لا توجد طلبات مكتملة بعد</div></div>
-    </div>
+    <div id="loadingBox" class="loading">جاري تحميل الحسابات من قاعدة البيانات...</div>
 
-    <div class="panel">
-      <h2>سجل المشتريات الأساسية والإضافية (مع التاريخ)</h2>
-      <div id="purchasesList"><div class="empty">لا توجد مشتريات مسجلة بعد</div></div>
+    <div id="mainContent" style="display:none;">
+      <div class="summary-grid">
+        <div class="card cash" id="cashCard">
+          <div class="card-title">💵 رصيد الصندوق الفعلي (الكاش المتبقي)</div>
+          <div class="card-value" id="cashBalanceVal">0 د.ع</div>
+          <div class="card-sub">المبيعات المستحصلة − (مشتريات المخزن الأساسية + المشتريات الإضافية)</div>
+        </div>
+
+        <div class="card sales">
+          <div class="card-title">📈 إجمالي المبيعات المستحصلة</div>
+          <div class="card-value" id="totalSalesVal">0 د.ع</div>
+          <div class="card-sub" id="salesCountSub">0 طلب منجز</div>
+        </div>
+
+        <div class="card wholesale">
+          <div class="card-title">🪵 مشتريات المخزن الأساسية</div>
+          <div class="card-value" id="wholesaleVal">0 د.ع</div>
+          <div class="card-sub">خشب، دملوك، سيلر، جفوف، كاغد، ثنر، براغي، نايلون</div>
+        </div>
+
+        <div class="card extra">
+          <div class="card-title">🧰 المشتريات الإضافية للورشة</div>
+          <div class="card-value" id="extraVal">0 د.ع</div>
+          <div class="card-sub">لاصق، صبغ ميدو، قطن، برينة وغيرها</div>
+        </div>
+
+        <div class="card est-profit">
+          <div class="card-title">📊 ربح الشغل المباع (التقديري)</div>
+          <div class="card-value" id="netEstProfitVal">0 د.ع</div>
+          <div class="card-sub" id="estProfitSub">ربح الستاندات المباعة − المشتريات الإضافية</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <h2>🧾 سجل المبيعات المنجزة (الفعلي + المؤرشف)</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الزبون</th>
+                <th>الموديل</th>
+                <th>سعر البيع</th>
+                <th>كلفة مواد الستاند</th>
+                <th>ربح الستاند</th>
+                <th>تاريخ الإنجاز / الطلب</th>
+              </tr>
+            </thead>
+            <tbody id="salesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <h2>🛒 سجل المشتريات (المخزن الأساسية والإضافية)</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>المادة / التفصيل</th>
+                <th>النوع</th>
+                <th>المبلغ المدفوع</th>
+                <th>تاريخ الشراء</th>
+              </tr>
+            </thead>
+            <tbody id="purchasesTbody"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, collection, doc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -103,100 +255,195 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const bookingsRef = collection(db, "bookings");
-    const purchaseLogsRef = collection(db, "purchase_logs");
 
-    const STANDS = [
-      { id: "1s_60", name: "رف واحد — 60 سم", sell: 50000, matCost: 18550 },
-      { id: "1s_75", name: "رف واحد — 75 سم", sell: 60000, matCost: 19270 },
-      { id: "1s_100", name: "رف واحد — 100 سم", sell: 65000, matCost: 28600 },
-      { id: "2s_60", name: "رفين — 60 سم", sell: 65000, matCost: 26060 },
-      { id: "2s_70", name: "رفين — 70 سم", sell: 68000, matCost: 27560 },
-      { id: "2s_100", name: "رفين — 100 سم", sell: 85000, matCost: 38510 }
-    ];
+    const STANDS = {
+      "1s_60":  { label: "رف واحد — 60 سم",  sell: 50000, matCost: 18550 },
+      "1s_75":  { label: "رف واحد — 75 سم",  sell: 60000, matCost: 19270 },
+      "1s_100": { label: "رف واحد — 100 سم", sell: 65000, matCost: 28600 },
+      "2s_60":  { label: "رفين — 60 سم",     sell: 65000, matCost: 26060 },
+      "2s_70":  { label: "رفين — 70 سم",     sell: 68000, matCost: 27560 },
+      "2s_100": { label: "رفين — 100 سم",    sell: 85000, matCost: 38510 }
+    };
 
-    function getStandForItem(item) {
-      const w = parseInt(item.widthCm || item.size || "0", 10), sh = item.shelves || "";
-      if (sh === "رفين") { if (w === 100) return STANDS[5]; if (w === 70 || w === 75) return STANDS[4]; return STANDS[3]; }
-      if (sh === "رف واحد") { if (w === 100) return STANDS[2]; if (w === 75 || w === 70) return STANDS[1]; return STANDS[0]; }
-      if (w === 75) return STANDS[1]; if (w === 70) return STANDS[4]; if (w === 100) return STANDS[2]; return STANDS[0];
+    function fmtIQD(n) {
+      return Number(n || 0).toLocaleString("en-US") + " د.ع";
     }
 
-    function fmt(n) { return Math.round(n || 0).toLocaleString("en-US") + " د.ع"; }
-    function fmtDate(ts) {
-      if (!ts || !ts.seconds) return "—";
-      return new Date(ts.seconds * 1000).toLocaleString("ar-IQ", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    function normalizeDigits(str) {
+      return String(str || "")
+        .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
     }
+
     function parsePrice(val) {
-      if (!val) return 0;
-      const eng = String(val).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g, "");
-      const m = eng.match(/\d+(?:\.\d+)?/); if (!m) return 0;
-      let num = parseFloat(m[0]); if (/ألف|الف/.test(eng) && num < 1000) num *= 1000; return num;
+      const clean = normalizeDigits(val).replace(/[^\d]/g, "");
+      const num = parseInt(clean, 10);
+      return Number.isFinite(num) && num > 0 ? num : 0;
     }
 
-    let bookings = [], purchaseLogs = [];
-    onSnapshot(query(bookingsRef, orderBy("createdAt", "desc")), (snap) => { bookings = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); });
-    onSnapshot(query(purchaseLogsRef, orderBy("createdAt", "desc")), (snap) => { purchaseLogs = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); });
+    function resolveStand(b) {
+      if (b.standKey && STANDS[b.standKey]) return STANDS[b.standKey];
+      const shelvesStr = String(b.shelves || "");
+      const isTwo = shelvesStr.includes("رفين") || shelvesStr.includes("2");
+      const len = parseInt(normalizeDigits(b.lengthCm), 10) || 60;
 
-    function renderAll() {
-      const doneBookings = bookings.filter(b => b.status === "done");
-      let totalSales = 0, standsCost = 0;
-
-      const doneEl = document.getElementById("doneList");
-      if (!doneBookings.length) {
-        doneEl.innerHTML = `<div class="empty">لا توجد طلبات مكتملة بعد</div>`;
+      if (isTwo) {
+        if (len >= 90) return STANDS["2s_100"];
+        if (len >= 68) return STANDS["2s_70"];
+        return STANDS["2s_60"];
       } else {
-        doneEl.innerHTML = "";
-        doneBookings.forEach(b => {
-          const stand = getStandForItem(b), sell = parsePrice(b.price) || stand.sell, profit = sell - stand.matCost;
-          totalSales += sell; standsCost += stand.matCost;
-          const dateStr = fmtDate(b.doneAt || b.createdAt);
-          const row = document.createElement("div"); row.className = "list-item";
-          row.innerHTML = `
-            <div class="item-main">
-              <div class="item-title">🟢 ${b.customerName || "زبون"} (${stand.name}) ${b.archived ? "• مؤرشف" : ""}</div>
-              <div class="item-meta">بيع: ${fmt(sell)} • كلفة مواد: ${fmt(stand.matCost)}</div>
-              <div class="item-date">📅 ${dateStr}</div>
-            </div>
-            <b style="color:#16a34a;">ربح: ${fmt(profit)}</b>`;
-          doneEl.appendChild(row);
-        });
-      }
-
-      const standsProfit = totalSales - standsCost;
-      const extraCost = purchaseLogs.filter(p => p.isExtra).reduce((s, x) => s + (x.cost || 0), 0);
-      const baseSpent = purchaseLogs.filter(p => !p.isExtra).reduce((s, x) => s + (x.cost || 0), 0);
-      const netProfit = standsProfit - extraCost;
-
-      document.getElementById("totalSales").textContent = fmt(totalSales);
-      document.getElementById("salesCountSub").textContent = `${doneBookings.length} ستاند منجز`;
-      document.getElementById("standsProfit").textContent = fmt(standsProfit);
-      document.getElementById("standsCostSub").textContent = `كلفة المواد: ${fmt(standsCost)}`;
-      document.getElementById("extraSpent").textContent = fmt(extraCost);
-      document.getElementById("netProfit").textContent = fmt(netProfit);
-      document.getElementById("netProfit").style.color = netProfit >= 0 ? "#16a34a" : "#dc2626";
-      document.getElementById("totalSpent").textContent = fmt(baseSpent);
-
-      const pEl = document.getElementById("purchasesList");
-      if (!purchaseLogs.length) {
-        pEl.innerHTML = `<div class="empty">لا توجد مشتريات مسجلة بعد</div>`;
-      } else {
-        pEl.innerHTML = "";
-        purchaseLogs.forEach(p => {
-          const row = document.createElement("div"); row.className = "list-item";
-          row.innerHTML = `
-            <div class="item-main">
-              <div class="item-title">${p.isExtra ? "🟣" : "🔵"} ${p.title}</div>
-              <div class="item-meta">${p.isExtra ? "يُطرح من صافي الربح" : "مواد مخزن أساسية"}</div>
-              <div class="item-date">📅 ${fmtDate(p.createdAt)}</div>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px;"><b style="color:#dc2626;">- ${fmt(p.cost)}</b></div>`;
-          const delBtn = document.createElement("button"); delBtn.className = "btn-del"; delBtn.textContent = "حذف";
-          delBtn.onclick = async () => { if (confirm("حذف هذا القيد؟")) await deleteDoc(doc(db, "purchase_logs", p.id)); };
-          row.lastElementChild.appendChild(delBtn); pEl.appendChild(row);
-        });
+        if (len >= 90) return STANDS["1s_100"];
+        if (len >= 70) return STANDS["1s_75"];
+        return STANDS["1s_60"];
       }
     }
+
+    function toMillis(ts) {
+      if (!ts) return 0;
+      if (typeof ts.toDate === "function") return ts.toDate().getTime();
+      if (typeof ts === "number") return ts;
+      const parsed = Date.parse(ts);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function fmtDate(ts) {
+      const ms = toMillis(ts);
+      if (!ms) return "—";
+      try {
+        return new Date(ms).toLocaleString("ar-IQ", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      } catch {
+        return new Date(ms).toLocaleString();
+      }
+    }
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadData() {
+      try {
+        const [bookingsSnap, purchasesSnap] = await Promise.all([
+          getDocs(collection(db, "bookings")),
+          getDocs(collection(db, "purchase_logs"))
+        ]);
+
+        const doneBookings = [];
+        bookingsSnap.forEach(docSnap => {
+          const d = docSnap.data();
+          if (d.status === "done") {
+            doneBookings.push({ id: docSnap.id, ...d });
+          }
+        });
+
+        const purchases = [];
+        purchasesSnap.forEach(docSnap => {
+          purchases.push({ id: docSnap.id, ...docSnap.data() });
+        });
+
+        // ترتيب من الأحدث للأقدم
+        doneBookings.sort((a, b) =>
+          toMillis(b.doneAt || b.updatedAt || b.createdAt) -
+          toMillis(a.doneAt || a.updatedAt || a.createdAt)
+        );
+        purchases.sort((a, b) =>
+          toMillis(b.createdAt || b.date) - toMillis(a.createdAt || a.date)
+        );
+
+        let totalSales = 0;
+        let totalMatCost = 0;
+        let standsProfit = 0;
+
+        const salesRows = doneBookings.map(b => {
+          const stand = resolveStand(b);
+          const customPrice = parsePrice(b.price);
+          const sellPrice = customPrice > 0 ? customPrice : stand.sell;
+          const matCost = stand.matCost;
+          const profit = sellPrice - matCost;
+
+          totalSales += sellPrice;
+          totalMatCost += matCost;
+          standsProfit += profit;
+
+          const archBadge = b.archived ? `<span class="badge badge-arch">مؤرشف</span>` : `<span class="badge badge-done">منجز</span>`;
+          const dateVal = b.doneAt || b.updatedAt || b.createdAt;
+
+          return `
+            <tr>
+              <td>${esc(b.name || "بدون اسم")} ${archBadge}</td>
+              <td>${esc(stand.label)}${b.color ? " (" + esc(b.color) + ")" : ""}</td>
+              <td>${fmtIQD(sellPrice)}</td>
+              <td>${fmtIQD(matCost)}</td>
+              <td class="${profit >= 0 ? "num-pos" : "num-neg"}">${fmtIQD(profit)}</td>
+              <td>${fmtDate(dateVal)}</td>
+            </tr>
+          `;
+        });
+
+        let wholesaleTotal = 0;
+        let extraTotal = 0;
+
+        const purchaseRows = purchases.map(p => {
+          const cost = Number(p.cost || p.amount || p.price || 0);
+          const isExtra = Boolean(p.isExtra);
+          if (isExtra) extraTotal += cost;
+          else wholesaleTotal += cost;
+
+          const title = p.label || p.materialName || p.item || p.note || "مشتريات";
+          const qtyText = p.qtyText ? ` (${esc(p.qtyText)})` : "";
+          const typeBadge = isExtra
+            ? `<span class="badge badge-extra">مشتريات إضافية</span>`
+            : `<span class="badge badge-base">مخزن أساسي</span>`;
+
+          return `
+            <tr>
+              <td>${esc(title)}${qtyText}</td>
+              <td>${typeBadge}</td>
+              <td class="num-neg">${fmtIQD(cost)}</td>
+              <td>${fmtDate(p.createdAt || p.date)}</td>
+            </tr>
+          `;
+        });
+
+        const cashBalance = totalSales - (wholesaleTotal + extraTotal);
+        const netEstProfit = standsProfit - extraTotal;
+
+        const cashCard = document.getElementById("cashCard");
+        cashCard.classList.toggle("negative", cashBalance < 0);
+
+        document.getElementById("cashBalanceVal").textContent = fmtIQD(cashBalance);
+        document.getElementById("totalSalesVal").textContent = fmtIQD(totalSales);
+        document.getElementById("salesCountSub").textContent = `${doneBookings.length} طلب منجز (نشط + مؤرشف)`;
+        document.getElementById("wholesaleVal").textContent = fmtIQD(wholesaleTotal);
+        document.getElementById("extraVal").textContent = fmtIQD(extraTotal);
+        document.getElementById("netEstProfitVal").textContent = fmtIQD(netEstProfit);
+        document.getElementById("estProfitSub").textContent =
+          `ربح الستاندات (${fmtIQD(standsProfit)}) − الإضافيات (${fmtIQD(extraTotal)})`;
+
+        document.getElementById("salesTbody").innerHTML =
+          salesRows.length ? salesRows.join("") : `<tr><td colspan="6" class="empty">لا توجد مبيعات منجزة بعد.</td></tr>`;
+
+        document.getElementById("purchasesTbody").innerHTML =
+          purchaseRows.length ? purchaseRows.join("") : `<tr><td colspan="4" class="empty">لا توجد مشتريات مسجلة بعد.</td></tr>`;
+
+        document.getElementById("loadingBox").style.display = "none";
+        document.getElementById("mainContent").style.display = "block";
+      } catch (err) {
+        console.error(err);
+        document.getElementById("loadingBox").textContent = "حدث خطأ أثناء تحميل البيانات: " + err.message;
+      }
+    }
+
+    loadData();
   </script>
 </body>
 </html>

@@ -15,6 +15,7 @@
     .nav-btn.blue { background: #2563eb; }
     .nav-btn.green { background: #16a34a; }
     .nav-btn.amber { background: #d97706; }
+    .nav-btn.gray { background: #475569; }
     .panel { background: #ffffff; border-radius: 16px; padding: 18px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); margin-bottom: 16px; }
     .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
     .panel h2 { margin: 0; font-size: 17px; color: #1e293b; }
@@ -26,13 +27,12 @@
     .inv-sub { font-size: 11px; color: #64748b; margin-bottom: 10px; }
     .edit-row { display: flex; gap: 6px; }
     .edit-row input { flex: 1; padding: 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #ffffff; outline: none; }
-    .edit-row input:focus { border-color: #2563eb; }
     button { border: none; border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .btn-save { background: #16a34a; color: #ffffff; white-space: nowrap; }
     .btn-dark { background: #0f172a; color: #ffffff; }
     .btn-primary { background: #2563eb; color: #ffffff; font-size: 14px; padding: 11px 16px; }
+    .btn-purple { background: #7c3aed; color: #ffffff; font-size: 14px; padding: 11px 16px; }
     .btn-buy { background: #e0f2fe; color: #0369a1; }
-    .btn-buy:hover { background: #bae6fd; }
     .quick-buy { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
     label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
@@ -48,8 +48,8 @@
       <div class="nav-btns">
         <a href="index.html" class="nav-btn blue">+ حجز جديد</a>
         <a href="cost.html" class="nav-btn">الزبائن</a>
+        <a href="archif.html" class="nav-btn gray">الأرشيف</a>
         <a href="mony.html" class="nav-btn green">الحسابات</a>
-        <a href="stor.html" class="nav-btn amber">المخزن</a>
       </div>
     </div>
 
@@ -62,7 +62,7 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h2>إضافة مشتريات جديدة للمخزن</h2></div>
+      <div class="panel-head"><h2>إضافة مشتريات أساسية للمخزن</h2></div>
       <div class="quick-buy">
         <button class="btn-buy" data-mat="woodCm" data-qty="4000" data-cost="80000">+ 10 خشبات (4000 سم) بـ 80,000</button>
         <button class="btn-buy" data-mat="damlookMl" data-qty="4500" data-cost="13500">+ علبة دملوك (4.5 لتر) بـ 13,500</button>
@@ -73,24 +73,32 @@
         <button class="btn-buy" data-mat="screwsUnits" data-qty="14" data-cost="3500">+ علبة براغي (14 ستاند) بـ 3,500</button>
         <button class="btn-buy" data-mat="nylonUnits" data-qty="5" data-cost="5000">+ رولة نايلون (5 ستاندات) بـ 5,000</button>
       </div>
-
       <div class="form-grid">
         <div>
           <label for="manualMat">المادة</label>
           <select id="manualMat">
             <option value="woodCm">خشب (بالسم)</option>
-            <option value="damlookMl">دملوك (بالمليلتر - 4500 للعلبة)</option>
-            <option value="sealerMl">سلر (بالمليلتر - 4500 للعلبة)</option>
-            <option value="glovesPairs">كفوف (اكتب عدد الباكيتات × 80)</option>
+            <option value="damlookMl">دملوك (بالمليلتر)</option>
+            <option value="sealerMl">سلر (بالمليلتر)</option>
+            <option value="glovesPairs">كفوف (عدد الباكيتات × 80)</option>
             <option value="sandpaperPcs">كاغد جام (بالقطعة)</option>
             <option value="thinnerUnits">ثنر (حصة ستاند)</option>
             <option value="screwsUnits">براغي (حصة ستاند)</option>
             <option value="nylonUnits">نايلون تغليف (حصة ستاند)</option>
           </select>
         </div>
-        <div><label for="manualQty">الكمية / عدد الباكيتات</label><input type="number" step="any" id="manualQty" placeholder="مثال: 1 باكيت أو 400 سم" /></div>
-        <div><label for="manualCost">المبلغ المدفوع (للحسابات)</label><input type="number" id="manualCost" placeholder="مثال: 6000" /></div>
+        <div><label for="manualQty">الكمية / عدد الباكيتات</label><input type="number" step="any" id="manualQty" placeholder="مثال: 1 أو 400" /></div>
+        <div><label for="manualCost">المبلغ المدفوع</label><input type="number" id="manualCost" placeholder="مثال: 6000" /></div>
         <div><button class="btn-primary" id="manualAddBtn" type="button" style="width:100%;">+ إضافة للمخزن</button></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>مشتريات إضافية للورشة (تُطرح من صافي الربح)</h2></div>
+      <div class="form-grid">
+        <div><label for="extraTitle">اسم الشغلة</label><input type="text" id="extraTitle" placeholder="مثال: لاصق شفاف / صبغ ميدو / كطن / برينة" /></div>
+        <div><label for="extraCost">المبلغ المدفوع (دينار)</label><input type="number" id="extraCost" placeholder="مثال: 3000" /></div>
+        <div><button class="btn-purple" id="extraAddBtn" type="button" style="width:100%;">+ تسجيل وخصم من الربح</button></div>
       </div>
     </div>
   </div>
@@ -114,7 +122,6 @@
     const db = getFirestore(app);
     const invDocRef = doc(db, "workshop", "inventory_qty");
     const purchaseLogsRef = collection(db, "purchase_logs");
-
     const INITIAL_INV = { woodCm: 0, damlookMl: 0, sealerMl: 0, glovesPairs: 0, sandpaperPcs: 0, thinnerUnits: 0, screwsUnits: 0, nylonUnits: 0 };
 
     const MAT_LABELS = {
@@ -130,7 +137,6 @@
 
     let inventory = { ...INITIAL_INV };
     const toastEl = document.getElementById("toast");
-
     function showToast(msg, isError = false) {
       toastEl.textContent = msg; toastEl.className = isError ? "toast err" : "toast"; toastEl.style.display = "block";
       setTimeout(() => { toastEl.style.display = "none"; }, 3500);
@@ -153,18 +159,12 @@
         const meta = MAT_LABELS[k], val = Number(inventory[k] || 0), isLow = val < meta.minWarn;
         const displayVal = k === "glovesPairs" ? (val / 80).toFixed(2).replace(/\.00$/, "") : Math.round(val).toLocaleString("en-US");
         const inputVal = k === "glovesPairs" ? Number((val / 80).toFixed(2)) : val;
-
         const card = document.createElement("div"); card.className = "inv-card" + (isLow ? " low" : "");
-        card.innerHTML = `
-          <div class="inv-title">${meta.title}</div>
-          <div class="inv-current">${displayVal} ${meta.unit}</div>
-          <div class="inv-sub">${getSubText(k, val, meta)}</div>
-          <div class="edit-row"><input type="number" step="any" class="val-input" value="${inputVal}" /><button class="btn-save" type="button">حفظ التعديل</button></div>`;
+        card.innerHTML = `<div class="inv-title">${meta.title}</div><div class="inv-current">${displayVal} ${meta.unit}</div><div class="inv-sub">${getSubText(k, val, meta)}</div><div class="edit-row"><input type="number" step="any" class="val-input" value="${inputVal}" /><button class="btn-save" type="button">حفظ التعديل</button></div>`;
         card.querySelector(".btn-save").onclick = async () => {
           const entered = Number(card.querySelector(".val-input").value);
           if (isNaN(entered) || entered < 0) return showToast("أدخل رقماً صحيحاً", true);
-          const storedVal = k === "glovesPairs" ? Math.round(entered * 80) : entered;
-          await setDoc(invDocRef, { ...inventory, [k]: storedVal });
+          await setDoc(invDocRef, { ...inventory, [k]: k === "glovesPairs" ? Math.round(entered * 80) : entered });
           showToast(`تم حفظ ${meta.title}: ${entered} ${meta.unit}`);
         };
         grid.appendChild(card);
@@ -173,7 +173,7 @@
 
     async function addPurchase(matKey, qty, cost, label) {
       await setDoc(invDocRef, { ...inventory, [matKey]: Number(inventory[matKey] || 0) + Number(qty) });
-      await addDoc(purchaseLogsRef, { matKey, qty: Number(qty), cost: Number(cost), title: label, createdAt: serverTimestamp() });
+      await addDoc(purchaseLogsRef, { matKey, qty: Number(qty), cost: Number(cost), title: label, isExtra: false, createdAt: serverTimestamp() });
       showToast(`تمت إضافة ${label} للمخزن!`);
     }
 
@@ -182,22 +182,24 @@
     });
 
     document.getElementById("manualAddBtn").onclick = async () => {
-      const mat = document.getElementById("manualMat").value;
-      const enteredQty = Number(document.getElementById("manualQty").value);
-      const cost = Number(document.getElementById("manualCost").value);
+      const mat = document.getElementById("manualMat").value, enteredQty = Number(document.getElementById("manualQty").value), cost = Number(document.getElementById("manualCost").value);
       if (!enteredQty || enteredQty <= 0) return showToast("أدخل الكمية بشكل صحيح", true);
       const actualQty = mat === "glovesPairs" ? Math.round(enteredQty * 80) : enteredQty;
-      const label = mat === "glovesPairs"
-        ? `🧤 الكفوف (${enteredQty} باكيت = ${actualQty} فردة)`
-        : `${MAT_LABELS[mat].title} (${enteredQty} ${MAT_LABELS[mat].unit})`;
+      const label = mat === "glovesPairs" ? `🧤 الكفوف (${enteredQty} باكيت = ${actualQty} فردة)` : `${MAT_LABELS[mat].title} (${enteredQty} ${MAT_LABELS[mat].unit})`;
       await addPurchase(mat, actualQty, cost || 0, label);
       document.getElementById("manualQty").value = ""; document.getElementById("manualCost").value = "";
     };
 
+    document.getElementById("extraAddBtn").onclick = async () => {
+      const title = document.getElementById("extraTitle").value.trim(), cost = Number(document.getElementById("extraCost").value);
+      if (!title || !cost || cost <= 0) return showToast("أدخل اسم الشغلة والمبلغ", true);
+      await addDoc(purchaseLogsRef, { title: `نثريات: ${title}`, cost, isExtra: true, createdAt: serverTimestamp() });
+      document.getElementById("extraTitle").value = ""; document.getElementById("extraCost").value = "";
+      showToast("تم تسجيل المصروف الإضافي وخصمه من صافي الربح!");
+    };
+
     document.getElementById("resetDefaultBtn").onclick = async () => {
-      if (confirm("هل تريد تصفير المخزن بالكامل (جعل جميع المواد 0)؟")) {
-        await setDoc(invDocRef, INITIAL_INV); showToast("تم تصفير المخزن بنجاح");
-      }
+      if (confirm("هل تريد تصفير المخزن بالكامل (جعل جميع المواد 0)؟")) { await setDoc(invDocRef, INITIAL_INV); showToast("تم تصفير المخزن بنجاح"); }
     };
   </script>
 </body>

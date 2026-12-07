@@ -6,157 +6,47 @@
   <title>مفرز الحجوزات الذكي v3</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      margin: 0;
-      padding: 16px;
-      background: #f1f5f9;
-      color: #0f172a;
-      display: flex;
-      justify-content: center;
-      min-height: 100vh;
-    }
-    .container {
-      width: 100%;
-      max-width: 540px;
-      background: #ffffff;
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
-      height: fit-content;
-    }
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 540px; background: #ffffff; border-radius: 18px; padding: 20px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08); height: fit-content; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap; }
     h1 { margin: 0; font-size: 20px; color: #1e293b; }
     .ver { font-size: 11px; background: #e0e7ff; color: #3730a3; padding: 2px 7px; border-radius: 6px; margin-right: 4px; }
     .nav-group { display: flex; gap: 6px; flex-wrap: wrap; }
-    .nav-link {
-      text-decoration: none;
-      background: #0f172a;
-      color: #ffffff;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
+    .nav-link { text-decoration: none; background: #0f172a; color: #ffffff; padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
     .nav-link.green { background: #16a34a; }
+    .nav-link.amber { background: #d97706; }
     .subtitle { margin: 0 0 16px; font-size: 13px; color: #64748b; }
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      color: #334155;
-      margin-bottom: 6px;
-    }
-    textarea {
-      width: 100%;
-      min-height: 95px;
-      padding: 12px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 12px;
-      font-size: 14px;
-      line-height: 1.6;
-      resize: vertical;
-      outline: none;
-    }
+    label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    textarea { width: 100%; min-height: 95px; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 12px; font-size: 14px; line-height: 1.6; resize: vertical; outline: none; }
     textarea:focus { border-color: #2563eb; }
-    .upload-box {
-      margin-top: 10px;
-      border: 2px dashed #94a3b8;
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
-      background: #f8fafc;
-      cursor: pointer;
-    }
+    .upload-box { margin-top: 10px; border: 2px dashed #94a3b8; border-radius: 12px; padding: 12px; text-align: center; background: #f8fafc; cursor: pointer; }
     .upload-box:hover { border-color: #2563eb; background: #eff6ff; }
     .upload-box input[type="file"] { display: none; }
     .upload-title { font-size: 13px; font-weight: 700; color: #1e293b; }
     .upload-hint { font-size: 11px; color: #64748b; margin-top: 3px; }
     .preview-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .preview-item {
-      position: relative;
-      width: 68px;
-      height: 68px;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1.5px solid #cbd5e1;
-    }
+    .preview-item { position: relative; width: 68px; height: 68px; border-radius: 10px; overflow: hidden; border: 1.5px solid #cbd5e1; }
     .preview-item img { width: 100%; height: 100%; object-fit: cover; }
-    .preview-remove {
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: rgba(15, 23, 42, 0.8);
-      color: #fff;
-      font-size: 12px;
-      line-height: 20px;
-      text-align: center;
-      padding: 0;
-      border: none;
-      cursor: pointer;
-    }
+    .preview-remove { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: rgba(15, 23, 42, 0.8); color: #fff; font-size: 12px; line-height: 20px; text-align: center; padding: 0; border: none; cursor: pointer; }
     .btn-row { display: flex; gap: 10px; margin: 14px 0 18px; }
-    button {
-      border: none;
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    button { border: none; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
     button:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-primary { flex: 2; background: #2563eb; color: #ffffff; }
     .btn-clear { flex: 1; background: #e2e8f0; color: #334155; }
     .fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .field-full { grid-column: 1 / -1; }
-    input[type="text"], input[type="password"], select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 14px;
-      background: #f8fafc;
-      outline: none;
-    }
+    input[type="text"], input[type="password"], select { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #f8fafc; outline: none; }
     input[type="text"]:focus, input[type="password"]:focus, select:focus { border-color: #2563eb; background: #ffffff; }
     input.filled, select.filled { border-color: #16a34a; background: #f0fdf4; }
     .actions-bottom { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
     .btn-save { flex: 1 1 100%; background: #7c3aed; color: #ffffff; font-size: 15px; padding: 14px; }
     .btn-copy { flex: 1; background: #0f172a; color: #ffffff; }
     .btn-wa { flex: 1; background: #16a34a; color: #ffffff; }
-    details {
-      margin-top: 16px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 13px;
-    }
+    details { margin-top: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; font-size: 13px; }
     summary { cursor: pointer; font-weight: 700; color: #334155; }
     .ai-box { margin-top: 10px; }
     .ai-box p { margin: 0 0 8px; color: #64748b; line-height: 1.5; }
-    .toast {
-      margin-top: 12px;
-      text-align: center;
-      font-size: 13px;
-      font-weight: 600;
-      color: #166534;
-      background: #dcfce7;
-      padding: 9px;
-      border-radius: 10px;
-      display: none;
-      word-break: break-word;
-    }
+    .toast { margin-top: 12px; text-align: center; font-size: 13px; font-weight: 600; color: #166534; background: #dcfce7; padding: 9px; border-radius: 10px; display: none; word-break: break-word; }
     .toast.err { background: #fee2e2; color: #991b1b; }
   </style>
 </head>
@@ -165,8 +55,9 @@
     <div class="top-bar">
       <h1>مفرز الحجوزات <span class="ver">v3</span></h1>
       <div class="nav-group">
+        <a href="stor.html" class="nav-link amber">المخزن</a>
         <a href="mony.html" class="nav-link green">الحسابات</a>
-        <a href="cost.html" class="nav-link">قائمة الزبائن (<span id="countBadge">...</span>)</a>
+        <a href="cost.html" class="nav-link">الزبائن (<span id="countBadge">...</span>)</a>
       </div>
     </div>
     <p class="subtitle">متصل بـ Firebase — يستخرج الطول والعرض والألوان الأربعة الثابتة</p>
@@ -191,27 +82,22 @@
         <label for="customerName">اسم الزبون</label>
         <input type="text" id="customerName" placeholder="اسم الزبون..." />
       </div>
-
       <div>
         <label for="phone">رقم الهاتف</label>
         <input type="text" id="phone" placeholder="07..." />
       </div>
-
       <div class="field-full">
         <label for="address">العنوان</label>
         <input type="text" id="address" placeholder="المحافظة - المنطقة..." />
       </div>
-
       <div>
         <label for="lengthCm">الطول (سم)</label>
         <input type="text" id="lengthCm" placeholder="مثال: 150" />
       </div>
-
       <div>
         <label for="widthCm">العرض (سم)</label>
         <input type="text" id="widthCm" placeholder="مثال: 80" />
       </div>
-
       <div>
         <label for="color">اللون</label>
         <select id="color">
@@ -222,17 +108,14 @@
           <option value="بدون لون">بدون لون</option>
         </select>
       </div>
-
       <div>
         <label for="price">السعر مع التوصيل</label>
         <input type="text" id="price" placeholder="السعر الكلي..." />
       </div>
-
       <div class="field-full">
         <label for="deliveryDate">تاريخ التسليم</label>
         <input type="text" id="deliveryDate" placeholder="موعد التسليم..." />
       </div>
-
       <div class="field-full">
         <label class="upload-box" for="productImgInput" style="margin-top: 4px; padding: 10px;">
           <input type="file" id="productImgInput" accept="image/*" />
@@ -282,7 +165,6 @@
     const previewList = document.getElementById("previewList");
     const productImgInput = document.getElementById("productImgInput");
     const productPreview = document.getElementById("productPreview");
-
     const nameEl = document.getElementById("customerName");
     const phoneEl = document.getElementById("phone");
     const addressEl = document.getElementById("address");
@@ -291,7 +173,6 @@
     const colorEl = document.getElementById("color");
     const priceEl = document.getElementById("price");
     const dateEl = document.getElementById("deliveryDate");
-
     const apiKeyEl = document.getElementById("apiKey");
     const collectBtn = document.getElementById("collectBtn");
     const saveBtn = document.getElementById("saveBtn");
@@ -301,21 +182,13 @@
     let uploadedImages = [];
     let productImageDataUrl = "";
 
-    onSnapshot(bookingsRef, (snap) => {
-      countBadge.textContent = snap.size;
-    }, () => {
-      countBadge.textContent = "0";
-    });
+    onSnapshot(bookingsRef, (snap) => { countBadge.textContent = snap.size; }, () => { countBadge.textContent = "0"; });
 
     apiKeyEl.value = localStorage.getItem("gemini_api_key") || "";
-    apiKeyEl.addEventListener("input", () => {
-      localStorage.setItem("gemini_api_key", apiKeyEl.value.trim());
-    });
+    apiKeyEl.addEventListener("input", () => { localStorage.setItem("gemini_api_key", apiKeyEl.value.trim()); });
 
     function toEnglishDigits(str) {
-      return str
-        .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
-        .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+      return str.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
     }
 
     function showToast(msg, isError = false) {
@@ -327,8 +200,7 @@
 
     function markField(el, val) {
       el.value = (val && val !== "غير محدد") ? val : "";
-      if (el.value) el.classList.add("filled");
-      else el.classList.remove("filled");
+      if (el.value) el.classList.add("filled"); else el.classList.remove("filled");
     }
 
     function compressImage(file, maxDim = 1024, quality = 0.78) {
@@ -363,12 +235,9 @@
         item.className = "preview-item";
         item.innerHTML = `<img src="${img.previewUrl}" alt="صورة محادثة" />`;
         const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "preview-remove";
-        btn.textContent = "×";
+        btn.type = "button"; btn.className = "preview-remove"; btn.textContent = "×";
         btn.onclick = () => { uploadedImages.splice(index, 1); renderPreviews(); };
-        item.appendChild(btn);
-        previewList.appendChild(item);
+        item.appendChild(btn); previewList.appendChild(item);
       });
     }
 
@@ -379,41 +248,25 @@
       item.className = "preview-item";
       item.innerHTML = `<img src="${productImageDataUrl}" alt="صورة الطلب" />`;
       const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "preview-remove";
-      btn.textContent = "×";
+      btn.type = "button"; btn.className = "preview-remove"; btn.textContent = "×";
       btn.onclick = () => { productImageDataUrl = ""; renderProductPreview(); };
-      item.appendChild(btn);
-      productPreview.appendChild(item);
+      item.appendChild(btn); productPreview.appendChild(item);
     }
 
     imageInput.addEventListener("change", async (e) => {
-      for (const file of Array.from(e.target.files || [])) {
-        try { uploadedImages.push(await compressImage(file)); } catch {}
-      }
-      renderPreviews();
-      imageInput.value = "";
+      for (const file of Array.from(e.target.files || [])) { try { uploadedImages.push(await compressImage(file)); } catch {} }
+      renderPreviews(); imageInput.value = "";
     });
 
     productImgInput.addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const compressed = await compressImage(file, 600, 0.6);
-        productImageDataUrl = compressed.previewUrl;
-        renderProductPreview();
-      } catch {
-        showToast("تعذر تحميل الصورة", true);
-      }
+      const file = e.target.files?.[0]; if (!file) return;
+      try { productImageDataUrl = (await compressImage(file, 600, 0.6)).previewUrl; renderProductPreview(); }
+      catch { showToast("تعذر تحميل الصورة", true); }
       productImgInput.value = "";
     });
 
     function extractStrictLocal(raw) {
-      let working = toEnglishDigits(raw)
-        .replace(/[\u200B-\u200D\uFEFF]/g, "")
-        .replace(/[،؛]+/g, " ")
-        .trim();
-
+      let working = toEnglishDigits(raw).replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/[،؛]+/g, " ").trim();
       let phone = "";
       const phoneMatch = working.match(/(?:\+?964|00964|0)?[\s\-]*(7[3-9]\d[\s\-]*\d{3}[\s\-]*\d{4})|(?:\b07\d{9}\b)|(?:\b\d{10,12}\b)/);
       if (phoneMatch) {
@@ -421,40 +274,26 @@
         if (digits.startsWith("00964")) digits = "0" + digits.slice(5);
         else if (digits.startsWith("964")) digits = "0" + digits.slice(3);
         else if (digits.length === 10 && digits.startsWith("7")) digits = "0" + digits;
-        phone = digits;
-        working = working.replace(phoneMatch[0], " ");
+        phone = digits; working = working.replace(phoneMatch[0], " ");
       }
-
       let customerName = "";
       const nameMatch = working.match(/(?:الاسم|اسم\s*الزبون|اسمي|الزبون)\s*[:\-]?\s*([^\n\d،؛]{2,25})/);
-      if (nameMatch) {
-        customerName = nameMatch[1].trim().split(/\s+/).slice(0, 3).join(" ");
-        working = working.replace(nameMatch[0], " ");
-      }
-
+      if (nameMatch) { customerName = nameMatch[1].trim().split(/\s+/).slice(0, 3).join(" "); working = working.replace(nameMatch[0], " "); }
       let lengthCm = "", widthCm = "";
       const dimMatch = working.match(/(\d{2,3})\s*(?:بـ|ب|في|x|X|\*)\s*(\d{2,3})/);
-      if (dimMatch) {
-        lengthCm = dimMatch[1];
-        widthCm = dimMatch[2];
-        working = working.replace(dimMatch[0], " ");
-      }
-
+      if (dimMatch) { lengthCm = dimMatch[1]; widthCm = dimMatch[2]; working = working.replace(dimMatch[0], " "); }
       let deliveryDate = "";
       const labeledDate = working.match(/(?:تاريخ\s*التسليم|موعد\s*التسليم|التسليم|التوصيل|تاريخ)\s*[:\-]?\s*(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?|بعد\s*باجر|باجر|غدا|غداً|اليوم|السبت|الأحد|الاحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)/i);
       const plainDate = working.match(/\b(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)\b/);
       const relativeDay = working.match(/(?:بعد\s*باجر|باجر|غدا|غداً|اليوم|السبت|الأحد|الاحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)/);
-
       if (labeledDate) { deliveryDate = labeledDate[1].trim(); working = working.replace(labeledDate[0], " "); }
       else if (plainDate) { deliveryDate = plainDate[1].trim(); working = working.replace(plainDate[0], " "); }
       else if (relativeDay) { deliveryDate = relativeDay[0].trim(); working = working.replace(relativeDay[0], " "); }
-
       let price = "";
       const unitPrice = working.match(/(\d[\d,\.]*)\s*(ألف|الف|دينار|د\.ع|دولار|\$|IQD|USD)/i);
       const labeledPrice = working.match(/(?:السعر|سعر|المبلغ|مبلغ)\s*[:\-]?\s*(\d[\d,\.]*)/i);
       if (unitPrice) {
-        let num = unitPrice[1].replace(/,/g, "");
-        let unit = unitPrice[2];
+        let num = unitPrice[1].replace(/,/g, ""), unit = unitPrice[2];
         if (unit === "الف" || unit === "ألف") price = (parseFloat(num) * 1000).toLocaleString("en-US") + " دينار";
         else if (unit === "$") price = num + " دولار";
         else price = parseFloat(num).toLocaleString("en-US") + " " + unit;
@@ -463,105 +302,52 @@
         let num = labeledPrice[1].replace(/[^\d.]/g, "");
         if (num) { price = parseFloat(num).toLocaleString("en-US") + " دينار"; working = working.replace(labeledPrice[0], " "); }
       }
-
       let color = "";
       if (/جوزي\s*طوخ|جوزي|بني\s*غامق/i.test(working)) color = "جوزي طوخ";
       else if (/508\s*فاتح|508|فاتح/i.test(working)) color = "508 فاتح";
       else if (/دملوك/i.test(working)) color = "دملوك";
       else if (/بدون\s*لون/i.test(working)) color = "بدون لون";
-
       let address = "";
       const labeledAddress = working.match(/(?:العنوان|عنواني|عنوان|الموقع|مكان\s*التوصيل)\s*[:\-]?\s*([^\n]+)/i);
       const locationKeywords = /(بغداد|البصرة|بصرة|أربيل|اربيل|النجف|نجف|كربلاء|الموصل|نينوى|بابل|الحلة|كركوك|الأنبار|انبار|الرمادي|ديالى|بعقوبة|واسط|الكوت|ذي\s*قار|الناصرية|ميسان|العمارة|المثنى|السماوة|القادسية|الديوانية|صلاح\s*الدين|تكريت|دهوك|السليمانية|المنصور|الكرادة|الأعظمية|الكاظمية|الدورة|زيونة|حي\s+|شارع\s+|منطقة\s+|قرب\s+|مقابل\s+|مجاور\s+|فرع\s+|محلة\s+|تقاطع\s+)/i;
-
       if (labeledAddress && labeledAddress[1].trim().length >= 3) address = labeledAddress[1];
       else if (locationKeywords.test(working)) address = working.slice(working.search(locationKeywords));
       if (address) address = address.replace(/[:\-]+/g, " ").replace(/\s+/g, " ").trim();
-
       return { customerName, phone, address, lengthCm, widthCm, color, price, deliveryDate };
     }
 
     async function extractWithGemini(raw, images, key) {
       const systemRule = `أنت محلل طلبات خبير لمتجر أثاث/ستاندات عراقي على إنستغرام.
-مهمتك استخراج الطلب النهائي المؤكد من الزبون بدقة 100% من لقطات شاشة Instagram DM أو النص:
+1. التمييز بين البائع والزبون: رسائل البائع تكون على اليمين/ملونة، ورسائل الزبون على اليسار/رمادية. اعتمد الطلب النهائي الذي اختاره الزبون فقط (مثلاً إذا قال البائع 150 ب 75 وقال الزبون اريد 150 ب 80، فاختر الطول 150 والعرض 80).
+2. الطول والعرض (بالسم): أرقام فقط بدون كلمة سم (lengthCm, widthCm).
+3. اللون (حصراً واحد من هذه الأربعة فقط أو فارغ): "جوزي طوخ"، "508 فاتح"، "دملوك"، "بدون لون". حدده من النص أو من صورة عينة اللون في المحادثة.
+4. العنوان: تعرّف على المناطق والأحياء العراقية ونقاط الدلالة حتى بدون كلمة العنوان.
+5. اسم الزبون: من الشريط العلوي لمحادثة إنستغرام أو من كلامه.
+6. السعر مع التوصيل: السعر النهائي المتفق عليه، ولا تخلط أرقام القياس بالسعر.`;
 
-1. التمييز بين البائع والزبون:
-   - رسائل البائع (صاحب المتجر) تكون على اليمين أو بخلفية ملونة (أزرق/بنفسجي).
-   - رسائل الزبون تكون على اليسار أو بخلفية رمادية/بيضاء.
-   - لا تأخذ مواصفات العرض أو القياس التي ذكرها البائع إذا اختار الزبون قياساً آخر! مثلاً: إذا قال البائع "الستاند الرئيسي 150 ب 75" وقال الزبون "اريد 150 ب 80"، فالطلب الصحيح هو الطول 150 والعرض 80 وليس 75!
-
-2. الطول والعرض (بالسنتيمتر):
-   - استخرج الطول والعرض كأرقام فقط بدون كلمة "سم" (مثلاً: lengthCm: "150", widthCm: "80").
-   - إذا ذُكر بُعد مثل "150 ب 80" أو "150x80"، فالأكبر أو الأول هو الطول والثاني هو العرض.
-
-3. اللون (يجب أن يكون حصراً واحداً من هذه الأربعة فقط، أو فارغاً):
-   - "جوزي طوخ" (خشبي بني داكن/طوخ، أو إذا اختار الزبون صورة خشب غامق)
-   - "508 فاتح" (خشبي فاتح/بيج/رقم 508، أو إذا اختار الزبون صورة خشب فاتح)
-   - "دملوك" (لون دملوك، أو إذا اختار صورة الدملوك)
-   - "بدون لون" (إذا طلب خشب خام بدون صبغ/لون)
-   - إذا أرسل الزبون أو أشار إلى صورة عينة لون داخل المحادثة، حدد اسم اللون المطابق لها من القائمة الأربعة أعلاه!
-   - لا تكتب أي اسم لون آخر خارج هذه الأربعة.
-
-4. العنوان:
-   - تعرّف على أسماء المحافظات والمناطق والأحياء العراقية ونقاط الدلالة (بغداد، المنصور، الكرادة، زيونة، الدورة، حي الجهاد، البصرة، أربيل، النجف، كربلاء، قرب، مقابل، شارع، فرع، تقاطع...) حتى لو لم تُكتب كلمة "العنوان". إذا لم يُذكر مكان، اتركه "".
-
-5. اسم الزبون:
-   - من الشريط العلوي لمحادثة إنستغرام (بجانب صورة البروفايل وسهم الرجوع)، أو من الاسم الصريح الذي كتبه الزبون.
-
-6. السعر مع التوصيل:
-   - السعر النهائي المتفق عليه شاملة التوصيل إن ذُكر، ولا تخلط أرقام القياس بالسعر.`;
-
-      const userPrompt = `استخرج بيانات الزبون النهائية من الصور/النص وأرجعها بصيغة JSON فقط بهذا الشكل:
-{
-  "customerName": "",
-  "phone": "",
-  "address": "",
-  "lengthCm": "",
-  "widthCm": "",
-  "color": "",
-  "price": "",
-  "deliveryDate": ""
-}
-${raw ? `\nالنص الإضافي:\n"""${raw}"""` : ""}`;
-
+      const userPrompt = `استخرج بيانات الزبون النهائية بصيغة JSON فقط:\n{"customerName":"","phone":"","address":"","lengthCm":"","widthCm":"","color":"","price":"","deliveryDate":""}\n${raw ? `النص:\n"""${raw}"""` : ""}`;
       const parts = [{ text: userPrompt }];
       for (const img of images) parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
 
       const models = ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
       let lastError = "";
-
       for (const model of models) {
         collectBtn.textContent = `جاري التحليل (${model})...`;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 25000);
         try {
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-            {
-              method: "POST",
-              signal: controller.signal,
-              headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-              body: JSON.stringify({
-                system_instruction: { parts: [{ text: systemRule }] },
-                contents: [{ parts }],
-                generationConfig: {
-                  responseMimeType: "application/json",
-                  temperature: 0.1
-                }
-              })
-            }
-          );
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: "POST", signal: controller.signal,
+            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+            body: JSON.stringify({ system_instruction: { parts: [{ text: systemRule }] }, contents: [{ parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })
+          });
           clearTimeout(timer);
-          if (res.ok) {
-            const json = await res.json();
-            return JSON.parse(json.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
-          }
-          const errBody = await res.text();
-          lastError = `HTTP ${res.status}: ${errBody.slice(0, 120)}`;
+          if (res.ok) return JSON.parse((await res.json()).candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+          lastError = `HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`;
           if (res.status !== 404) break;
         } catch (err) {
           clearTimeout(timer);
-          lastError = err.name === "AbortError" ? "انتهت مهلة الاتصال (25 ثانية)" : (err.message || "فشل الاتصال");
+          lastError = err.name === "AbortError" ? "انتهت مهلة الاتصال" : (err.message || "فشل الاتصال");
           if (err.name !== "AbortError") break;
         }
       }
@@ -569,88 +355,50 @@ ${raw ? `\nالنص الإضافي:\n"""${raw}"""` : ""}`;
     }
 
     collectBtn.addEventListener("click", async () => {
-      const raw = rawInput.value.trim();
-      const hasImages = uploadedImages.length > 0;
+      const raw = rawInput.value.trim(), hasImages = uploadedImages.length > 0;
       if (!raw && !hasImages) return showToast("يرجى كتابة نص أو رفع صورة أولاً", true);
-
       const key = apiKeyEl.value.trim();
       if (hasImages && !key) return showToast("لقراءة الصور، ضع مفتاح Gemini API بالأسفل أولاً", true);
-
       if (key) {
         collectBtn.disabled = true;
         try {
           const data = await extractWithGemini(raw, uploadedImages, key);
-          markField(nameEl, data.customerName);
-          markField(phoneEl, data.phone);
-          markField(addressEl, data.address);
-          markField(lengthEl, data.lengthCm);
-          markField(widthEl, data.widthCm);
-          markField(colorEl, data.color);
-          markField(priceEl, data.price);
-          markField(dateEl, data.deliveryDate);
+          markField(nameEl, data.customerName); markField(phoneEl, data.phone); markField(addressEl, data.address);
+          markField(lengthEl, data.lengthCm); markField(widthEl, data.widthCm); markField(colorEl, data.color);
+          markField(priceEl, data.price); markField(dateEl, data.deliveryDate);
           showToast("تم فرز البيانات بدقة! راجعها ثم اضغط حفظ");
-        } catch (err) {
-          showToast("خطأ: " + err.message, true);
-        } finally {
-          collectBtn.disabled = false;
-          collectBtn.textContent = "تجميع";
-        }
+        } catch (err) { showToast("خطأ: " + err.message, true); }
+        finally { collectBtn.disabled = false; collectBtn.textContent = "تجميع"; }
       } else {
         const data = extractStrictLocal(raw);
-        markField(nameEl, data.customerName);
-        markField(phoneEl, data.phone);
-        markField(addressEl, data.address);
-        markField(lengthEl, data.lengthCm);
-        markField(widthEl, data.widthCm);
-        markField(colorEl, data.color);
-        markField(priceEl, data.price);
-        markField(dateEl, data.deliveryDate);
+        markField(nameEl, data.customerName); markField(phoneEl, data.phone); markField(addressEl, data.address);
+        markField(lengthEl, data.lengthCm); markField(widthEl, data.widthCm); markField(colorEl, data.color);
+        markField(priceEl, data.price); markField(dateEl, data.deliveryDate);
         showToast("تم فرز المعلومات! راجعها ثم اضغط حفظ");
       }
     });
 
     function clearForm() {
-      rawInput.value = "";
-      uploadedImages = [];
-      productImageDataUrl = "";
-      renderPreviews();
-      renderProductPreview();
+      rawInput.value = ""; uploadedImages = []; productImageDataUrl = "";
+      renderPreviews(); renderProductPreview();
       [nameEl, phoneEl, addressEl, lengthEl, widthEl, colorEl, priceEl, dateEl].forEach(el => markField(el, ""));
     }
-
     document.getElementById("clearBtn").addEventListener("click", clearForm);
 
     saveBtn.addEventListener("click", async () => {
-      const customerName = nameEl.value.trim();
-      const phone = phoneEl.value.trim();
-      if (!customerName && !phone) {
-        return showToast("أدخل اسم الزبون أو رقم الهاتف على الأقل قبل الحفظ", true);
-      }
-
-      saveBtn.disabled = true;
-      saveBtn.textContent = "جاري الحفظ في Firebase...";
+      const customerName = nameEl.value.trim(), phone = phoneEl.value.trim();
+      if (!customerName && !phone) return showToast("أدخل اسم الزبون أو رقم الهاتف على الأقل قبل الحفظ", true);
+      saveBtn.disabled = true; saveBtn.textContent = "جاري الحفظ في Firebase...";
       try {
         await addDoc(bookingsRef, {
-          customerName: customerName || "زبون",
-          phone,
-          address: addressEl.value.trim(),
-          lengthCm: lengthEl.value.trim(),
-          widthCm: widthEl.value.trim(),
-          color: colorEl.value.trim(),
-          price: priceEl.value.trim(),
-          deliveryDate: dateEl.value.trim(),
-          image: productImageDataUrl,
-          status: "working",
-          createdAt: serverTimestamp()
+          customerName: customerName || "زبون", phone, address: addressEl.value.trim(),
+          lengthCm: lengthEl.value.trim(), widthCm: widthEl.value.trim(), color: colorEl.value.trim(),
+          price: priceEl.value.trim(), deliveryDate: dateEl.value.trim(), image: productImageDataUrl,
+          status: "working", createdAt: serverTimestamp()
         });
-        clearForm();
-        showToast("تم الحفظ! صار موجوداً الآن على التلفون والحاسبة معاً");
-      } catch {
-        showToast("خطأ في الحفظ: تأكد من تفعيل Firestore (Start in test mode)", true);
-      } finally {
-        saveBtn.disabled = false;
-        saveBtn.textContent = "💾 حفظ في صفحة الزبائن (Firebase)";
-      }
+        clearForm(); showToast("تم الحفظ! صار موجوداً الآن على التلفون والحاسبة معاً");
+      } catch { showToast("خطأ في الحفظ: تأكد من تفعيل Firestore", true); }
+      finally { saveBtn.disabled = false; saveBtn.textContent = "💾 حفظ في صفحة الزبائن (Firebase)"; }
     });
 
     function buildSingleMessage() {
@@ -658,24 +406,16 @@ ${raw ? `\nالنص الإضافي:\n"""${raw}"""` : ""}`;
       if (nameEl.value.trim()) lines.push("• الاسم: " + nameEl.value.trim());
       if (phoneEl.value.trim()) lines.push("• رقم الهاتف: " + phoneEl.value.trim());
       if (addressEl.value.trim()) lines.push("• العنوان: " + addressEl.value.trim());
-      if (lengthEl.value.trim() || widthEl.value.trim()) {
-        lines.push(`• القياس: الطول ${lengthEl.value.trim() || "—"} سم × العرض ${widthEl.value.trim() || "—"} سم`);
-      }
+      if (lengthEl.value.trim() || widthEl.value.trim()) lines.push(`• القياس: الطول ${lengthEl.value.trim() || "—"} سم × العرض ${widthEl.value.trim() || "—"} سم`);
       if (colorEl.value.trim()) lines.push("• اللون: " + colorEl.value.trim());
       if (priceEl.value.trim()) lines.push("• السعر مع التوصيل: " + priceEl.value.trim());
       if (dateEl.value.trim()) lines.push("• تاريخ التسليم: " + dateEl.value.trim());
       return lines.join("\n");
     }
-
     document.getElementById("copyBtn").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(buildSingleMessage());
-        showToast("تم نسخ الرسالة الموحدة بنجاح");
-      } catch {
-        showToast("حدد النص وانسخه يدوياً", true);
-      }
+      try { await navigator.clipboard.writeText(buildSingleMessage()); showToast("تم نسخ الرسالة الموحدة بنجاح"); }
+      catch { showToast("حدد النص وانسخه يدوياً", true); }
     });
-
     document.getElementById("waBtn").addEventListener("click", () => {
       window.open("https://wa.me/?text=" + encodeURIComponent(buildSingleMessage()), "_blank");
     });

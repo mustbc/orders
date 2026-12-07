@@ -34,6 +34,7 @@
     .img-area img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
     .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
     button, .file-btn { border: none; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-working { background: #fef3c7; color: #92400e; }
     .btn-done { background: #dcfce7; color: #166534; }
     .btn-wa { background: #16a34a; color: #ffffff; }
@@ -73,7 +74,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, runTransaction, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -89,6 +90,8 @@
     const db = getFirestore(app);
     const bookingsRef = collection(db, "bookings");
     const invDocRef = doc(db, "workshop", "inventory_qty");
+
+    const MAT_KEYS = ["woodCm", "damlookMl", "sealerMl", "glovesPairs", "sandpaperPcs", "thinnerUnits", "screwsUnits", "nylonUnits"];
 
     const STANDS = [
       { id: "1s_60", width: 60, shelves: "رف واحد", woodCm: 580, damlookMl: 667, sealerMl: 750, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 1, nylonUnits: 1 },
@@ -118,14 +121,57 @@
       return STANDS[0];
     }
 
-    async function adjustInventory(stand, direction) {
-      // direction: -1 للخصم عند تم الإنجاز، +1 للإرجاع عند تحت العمل
-      const snap = await getDoc(invDocRef);
-      const cur = snap.exists() ? snap.data() : { woodCm: 0, damlookMl: 0, sealerMl: 0, glovesPairs: 0, sandpaperPcs: 0, thinnerUnits: 0, screwsUnits: 0, nylonUnits: 0 };
-      const keys = ["woodCm", "damlookMl", "sealerMl", "glovesPairs", "sandpaperPcs", "thinnerUnits", "screwsUnits", "nylonUnits"];
-      const next = { ...cur };
-      keys.forEach(k => { next[k] = Math.max(0, Number(cur[k] || 0) + (direction * Number(stand[k] || 0))); });
-      await setDoc(invDocRef, next);
+    async function setBookingDone(itemId) {
+      const bRef = doc(db, "bookings", itemId);
+      await runTransaction(db, async (tx) => {
+        const bSnap = await tx.get(bRef);
+        if (!bSnap.exists()) return;
+        const bData = bSnap.data();
+        if (bData.deducted === true) {
+          tx.update(bRef, { status: "done" });
+          return;
+        }
+        const invSnap = await tx.get(invDocRef);
+        const cur = invSnap.exists() ? invSnap.data() : {};
+        const stand = getStandForItem(bData);
+        const nextInv = { ...cur };
+        const actualTaken = {};
+
+        MAT_KEYS.forEach(k => {
+          const available = Number(cur[k] || 0);
+          const needed = Number(stand[k] || 0);
+          const taken = Math.min(available, needed);
+          actualTaken[k] = taken;
+          nextInv[k] = available - taken;
+        });
+
+        tx.set(invDocRef, nextInv);
+        tx.update(bRef, { status: "done", deducted: true, deductedAmounts: actualTaken });
+      });
+    }
+
+    async function setBookingWorking(itemId) {
+      const bRef = doc(db, "bookings", itemId);
+      await runTransaction(db, async (tx) => {
+        const bSnap = await tx.get(bRef);
+        if (!bSnap.exists()) return;
+        const bData = bSnap.data();
+        if (bData.deducted !== true) {
+          tx.update(bRef, { status: "working" });
+          return;
+        }
+        const invSnap = await tx.get(invDocRef);
+        const cur = invSnap.exists() ? invSnap.data() : {};
+        const taken = bData.deductedAmounts || {};
+        const nextInv = { ...cur };
+
+        MAT_KEYS.forEach(k => {
+          nextInv[k] = Number(cur[k] || 0) + Number(taken[k] || 0);
+        });
+
+        tx.set(invDocRef, nextInv);
+        tx.update(bRef, { status: "working", deducted: false, deductedAmounts: null });
+      });
     }
 
     let allBookings = [], currentFilter = "all";
@@ -277,25 +323,24 @@
         const btns = document.createElement("div"); btns.className = "btn-group";
 
         const btnWork = document.createElement("button"); btnWork.className = "btn-working"; btnWork.textContent = "تحت العمل";
+        const btnDone = document.createElement("button"); btnDone.className = "btn-done"; btnDone.textContent = "تم الإنجاز";
+
         btnWork.onclick = async () => {
-          if (item.deducted) {
-            await adjustInventory(getStandForItem(item), 1);
-            await updateDoc(doc(db, "bookings", item.id), { status: "working", deducted: false });
-            showToast("تم إرجاع المواد للمخزن وإلغاء الاحتساب");
-          } else {
-            await updateDoc(doc(db, "bookings", item.id), { status: "working" });
-          }
+          btnWork.disabled = true; btnDone.disabled = true;
+          try {
+            await setBookingWorking(item.id);
+            showToast("تم التحويل لتحت العمل وإرجاع المسحوب فقط");
+          } catch { showToast("تعذر التحديث", true); }
+          finally { btnWork.disabled = false; btnDone.disabled = false; }
         };
 
-        const btnDone = document.createElement("button"); btnDone.className = "btn-done"; btnDone.textContent = "تم الإنجاز";
         btnDone.onclick = async () => {
-          if (!item.deducted) {
-            await adjustInventory(getStandForItem(item), -1);
-            await updateDoc(doc(db, "bookings", item.id), { status: "done", deducted: true });
-            showToast("تم الإنجاز وخصم المواد من المخزن تلقائياً!");
-          } else {
-            await updateDoc(doc(db, "bookings", item.id), { status: "done" });
-          }
+          btnWork.disabled = true; btnDone.disabled = true;
+          try {
+            await setBookingDone(item.id);
+            showToast("تم الإنجاز وخصم المواد المتوفرة فقط!");
+          } catch { showToast("تعذر التحديث", true); }
+          finally { btnWork.disabled = false; btnDone.disabled = false; }
         };
 
         const btnWa = document.createElement("button"); btnWa.className = "btn-wa"; btnWa.textContent = "إرسال النص لرقم الزبون";
@@ -304,7 +349,7 @@
         const btnDel = document.createElement("button"); btnDel.className = "btn-del"; btnDel.textContent = "حذف";
         btnDel.onclick = async () => {
           if (confirm("هل تريد حذف هذا الحجز نهائياً؟")) {
-            if (item.deducted) await adjustInventory(getStandForItem(item), 1);
+            await setBookingWorking(item.id);
             await deleteDoc(doc(db, "bookings", item.id));
             showToast("تم حذف الحجز");
           }

@@ -26,7 +26,8 @@
     .stat-sub { font-size: 11px; color: #64748b; margin-top: 4px; }
 
     .panel { background: #ffffff; border-radius: 16px; padding: 18px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); margin-bottom: 16px; }
-    .panel h2 { margin: 0 0 12px; font-size: 17px; color: #1e293b; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .panel h2 { margin: 0; font-size: 17px; color: #1e293b; }
     .stands-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
     .stand-card { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #f8fafc; }
     .stand-title { font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
@@ -37,13 +38,15 @@
     .item-title { font-size: 14px; font-weight: 800; color: #0f172a; }
     .item-meta { font-size: 12px; color: #64748b; }
     .item-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .item-controls select, .item-controls input { width: auto; min-width: 100px; padding: 7px 8px; font-size: 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; }
+    .item-controls select, .item-controls input { width: auto; min-width: 100px; padding: 7px 8px; font-size: 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #ffffff; }
     button { border: none; border-radius: 10px; padding: 9px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .btn-green { background: #16a34a; color: #ffffff; }
+    .btn-amber { background: #d97706; color: #ffffff; }
     .btn-del { background: #fee2e2; color: #991b1b; }
     .done-tag { background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .empty { text-align: center; color: #64748b; padding: 18px; font-size: 13px; }
     .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none; z-index: 99; }
+    .toast.err { background: #991b1b; }
   </style>
 </head>
 <body>
@@ -60,12 +63,17 @@
 
     <div class="summary-grid">
       <div class="stat-card green">
-        <div class="stat-label">إجمالي المبيعات المحتسبة</div>
+        <div class="stat-label">إجمالي المبيعات (تلقائي)</div>
         <div class="stat-val" id="totalSales">0 د.ع</div>
-        <div class="stat-sub" id="salesCountSub">0 ستاند مباع</div>
+        <div class="stat-sub" id="salesCountSub">
+          <select id="calcFilter" style="width:auto; padding:3px 6px; font-size:11px; border-radius:6px; border:1px solid #cbd5e1;">
+            <option value="all">كل الزبائن + المباشر</option>
+            <option value="done">المكتملة فقط + المباشر</option>
+          </select>
+        </div>
       </div>
       <div class="stat-card red">
-        <div class="stat-label">كلفة المواد + التوصيل (للمبيعات)</div>
+        <div class="stat-label">إجمالي كلفة المواد + التوصيل</div>
         <div class="stat-val" id="totalCost">0 د.ع</div>
         <div class="stat-sub">تشمل الخشب والمواد والكفوف وكاغد الجام</div>
       </div>
@@ -75,24 +83,30 @@
         <div class="stat-sub">المبيعات ناقص الكلفة والتوصيل</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">مجموع صرف المشتريات المسجل</div>
+        <div class="stat-label">مجموع صرف المشتريات</div>
         <div class="stat-val" id="totalSpent">0 د.ع</div>
         <div class="stat-sub">من صفحة المخزن</div>
       </div>
     </div>
 
     <div class="panel">
-      <h2>أحجام الستاندات الستة (تسجيل بيع مع خصم الكميات من المخزن)</h2>
-      <div class="stands-grid" id="standsGrid"></div>
-    </div>
-
-    <div class="panel">
-      <h2>طلبات الزبائن (من صفحة cost) — حدد نوع الستاند للخصم والحساب</h2>
+      <div class="panel-head">
+        <h2>طلبات الزبائن (تحسب تلقائياً فور الإضافة)</h2>
+      </div>
       <div id="bookingsSyncList"><div class="empty">جاري تحميل الطلبات...</div></div>
     </div>
 
     <div class="panel">
-      <h2>سجل المبيعات والمشتريات</h2>
+      <div class="panel-head">
+        <h2>أحجام الستاندات الستة (تسجيل بيع مباشر بدون حجز)</h2>
+      </div>
+      <div class="stands-grid" id="standsGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>سجل المبيعات المباشرة والمشتريات</h2>
+      </div>
       <div id="logsList"><div class="empty">لا توجد عمليات مسجلة بعد</div></div>
     </div>
   </div>
@@ -131,8 +145,12 @@
     let inventory = { woodCm: 0, damlookMl: 0, sealerMl: 0, glovesPairs: 0, sandpaperPcs: 0, thinnerUnits: 0, screwsUnits: 0, nylonUnits: 0 };
     let bookings = [], salesLogs = [], purchaseLogs = [];
     const toastEl = document.getElementById("toast");
+    const calcFilterEl = document.getElementById("calcFilter");
 
-    function showToast(msg) { toastEl.textContent = msg; toastEl.style.display = "block"; setTimeout(() => { toastEl.style.display = "none"; }, 3500); }
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg; toastEl.className = isError ? "toast err" : "toast"; toastEl.style.display = "block";
+      setTimeout(() => { toastEl.style.display = "none"; }, 3500);
+    }
     function fmt(n) { return Math.round(n || 0).toLocaleString("en-US") + " د.ع"; }
     function parsePrice(val) {
       if (!val) return 0;
@@ -145,11 +163,21 @@
     }
 
     onSnapshot(invDocRef, (snap) => { if (snap.exists()) inventory = { ...inventory, ...snap.data() }; });
-    onSnapshot(query(bookingsRef, orderBy("createdAt", "desc")), (snap) => { bookings = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderBookings(); });
-    onSnapshot(query(salesLogsRef, orderBy("createdAt", "desc")), (snap) => { salesLogs = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderSummaryAndLogs(); });
-    onSnapshot(query(purchaseLogsRef, orderBy("createdAt", "desc")), (snap) => { purchaseLogs = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderSummaryAndLogs(); });
+    onSnapshot(query(bookingsRef, orderBy("createdAt", "desc")), (snap) => {
+      bookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderBookings();
+      renderSummaryAndLogs();
+    });
+    onSnapshot(query(salesLogsRef, orderBy("createdAt", "desc")), (snap) => {
+      salesLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderSummaryAndLogs();
+    });
+    onSnapshot(query(purchaseLogsRef, orderBy("createdAt", "desc")), (snap) => {
+      purchaseLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderSummaryAndLogs();
+    });
 
-    async function deductAndRecordSale(stand, sellPrice, deliveryCost, labelName, bookingId = "") {
+    async function deductFromInventory(stand) {
       const nextInv = {
         woodCm: Math.max(0, (inventory.woodCm || 0) - stand.woodCm),
         damlookMl: Math.max(0, (inventory.damlookMl || 0) - stand.damlookMl),
@@ -161,13 +189,16 @@
         nylonUnits: Math.max(0, (inventory.nylonUnits || 0) - stand.nylonUnits)
       };
       await setDoc(invDocRef, nextInv);
-      await addDoc(salesLogsRef, {
-        title: `${labelName} (${stand.name})`, standId: stand.id, sellPrice: Number(sellPrice),
-        matCost: stand.matCost, deliveryCost: Number(deliveryCost || 0), profit: Number(sellPrice) - stand.matCost - Number(deliveryCost || 0),
-        createdAt: serverTimestamp()
-      });
-      if (bookingId) await updateDoc(doc(db, "bookings", bookingId), { accounted: true, standId: stand.id });
-      showToast("تم احتساب الربح وخصم الكميات من المخزن!");
+    }
+
+    function guessStandId(b) {
+      if (b.standId && STANDS.some(s => s.id === b.standId)) return b.standId;
+      const w = parseInt(b.widthCm || b.size || "0", 10);
+      if (w === 75) return "1s_75";
+      if (w === 70) return "2s_70";
+      if (w === 100) return parsePrice(b.price) >= 75000 ? "2s_100" : "1s_100";
+      if (w === 60) return parsePrice(b.price) >= 60000 ? "2s_60" : "1s_60";
+      return "1s_60";
     }
 
     function renderStandsGrid() {
@@ -177,52 +208,93 @@
         card.innerHTML = `
           <div class="stand-title">${s.name}</div>
           <div class="stand-meta">خشب: ${s.woodCm} سم • كفوف: ${s.glovesPairs} زوج • جام: ${s.sandpaperPcs} قطع<br>كلفة المواد: <b>${fmt(s.matCost)}</b><br>بيع: <b>${fmt(s.sell)}</b> • ربح: <b style="color:#16a34a;">${fmt(s.sell - s.matCost)}</b></div>
-          <div class="item-controls"><input type="number" class="deliv-in" value="0" style="width:95px;" /><button class="btn-green sell-btn" type="button">تسجيل بيع وخصم</button></div>`;
-        card.querySelector(".sell-btn").onclick = async () => deductAndRecordSale(s, s.sell, Number(card.querySelector(".deliv-in").value || 0), "بيع مباشر");
+          <div class="item-controls"><input type="number" class="deliv-in" value="0" placeholder="توصيل" style="width:95px;" /><button class="btn-green sell-btn" type="button">تسجيل بيع وخصم</button></div>`;
+        card.querySelector(".sell-btn").onclick = async () => {
+          try {
+            const deliv = Number(card.querySelector(".deliv-in").value || 0);
+            await deductFromInventory(s);
+            await addDoc(salesLogsRef, {
+              title: `بيع مباشر (${s.name})`, standId: s.id, sellPrice: s.sell,
+              matCost: s.matCost, deliveryCost: deliv, profit: s.sell - s.matCost - deliv,
+              createdAt: serverTimestamp()
+            });
+            showToast("تم تسجيل البيع وخصم الكميات من المخزن!");
+          } catch { showToast("تعذر التسجيل، تحقق من الاتصال", true); }
+        };
         grid.appendChild(card);
       });
     }
     renderStandsGrid();
-
-    function guessStand(b) {
-      const w = parseInt(b.widthCm || b.size || "0", 10);
-      if (w === 75) return "1s_75";
-      if (w === 70) return "2s_70";
-      if (w === 100) return parsePrice(b.price) >= 75000 ? "2s_100" : "1s_100";
-      if (w === 60) return parsePrice(b.price) >= 60000 ? "2s_60" : "1s_60";
-      return "1s_60";
-    }
 
     function renderBookings() {
       const el = document.getElementById("bookingsSyncList");
       if (!bookings.length) { el.innerHTML = `<div class="empty">لا توجد حجوزات بعد في صفحة cost</div>`; return; }
       el.innerHTML = "";
       bookings.forEach(b => {
-        const row = document.createElement("div"); row.className = "list-item"; const priceNum = parsePrice(b.price);
-        row.innerHTML = `<div class="item-main"><div class="item-title">${b.customerName || "زبون"} (${b.status === "done" ? "تم الإنجاز" : "تحت العمل"})</div><div class="item-meta">العرض: ${b.widthCm || b.size || "—"} سم • السعر: ${fmt(priceNum)}</div></div>`;
+        const stand = STANDS.find(s => s.id === guessStandId(b)) || STANDS[0];
+        const priceNum = parsePrice(b.price) || stand.sell;
+        const delivNum = Number(b.deliveryCost || 0);
+        const profit = priceNum - stand.matCost - delivNum;
+
+        const row = document.createElement("div"); row.className = "list-item";
+        row.innerHTML = `
+          <div class="item-main">
+            <div class="item-title">${b.customerName || "زبون"} (${b.status === "done" ? "تم الإنجاز" : "تحت العمل"})</div>
+            <div class="item-meta">بيع: <b>${fmt(priceNum)}</b> • كلفة: <b>${fmt(stand.matCost)}</b> • توصيل: <b>${fmt(delivNum)}</b> • ربح: <b style="color:#16a34a;">${fmt(profit)}</b></div>
+          </div>`;
+
         const ctrls = document.createElement("div"); ctrls.className = "item-controls";
+        const sel = document.createElement("select");
+        STANDS.forEach(s => { const opt = document.createElement("option"); opt.value = s.id; opt.textContent = s.name; if (s.id === stand.id) opt.selected = true; sel.appendChild(opt); });
+        sel.onchange = () => updateDoc(doc(db, "bookings", b.id), { standId: sel.value });
+
+        const delivIn = document.createElement("input");
+        delivIn.type = "number"; delivIn.value = delivNum; delivIn.placeholder = "توصيل"; delivIn.style.width = "85px";
+        delivIn.onchange = () => updateDoc(doc(db, "bookings", b.id), { deliveryCost: Number(delivIn.value || 0) });
+
+        ctrls.append(sel, delivIn);
+
         if (b.accounted) {
-          ctrls.innerHTML = `<span class="done-tag">تم الاحتساب والخصم ✓</span>`;
+          const tag = document.createElement("span"); tag.className = "done-tag"; tag.textContent = "مخصوم من المخزن ✓";
+          ctrls.appendChild(tag);
         } else {
-          const sel = document.createElement("select"), guessed = guessStand(b);
-          STANDS.forEach(s => { const opt = document.createElement("option"); opt.value = s.id; opt.textContent = s.name; if (s.id === guessed) opt.selected = true; sel.appendChild(opt); });
-          const delivIn = document.createElement("input"); delivIn.type = "number"; delivIn.value = "5000"; delivIn.style.width = "85px";
-          const btn = document.createElement("button"); btn.className = "btn-green"; btn.textContent = "احتساب وخصم";
-          btn.onclick = async () => { const stand = STANDS.find(s => s.id === sel.value); await deductAndRecordSale(stand, priceNum > 0 ? priceNum : stand.sell, Number(delivIn.value || 0), b.customerName || "زبون", b.id); };
-          ctrls.append(sel, delivIn, btn);
+          const btn = document.createElement("button"); btn.className = "btn-amber"; btn.textContent = "خصم من المخزن";
+          btn.onclick = async () => {
+            try {
+              const chosen = STANDS.find(s => s.id === sel.value) || stand;
+              await deductFromInventory(chosen);
+              await updateDoc(doc(db, "bookings", b.id), { accounted: true, standId: chosen.id, deliveryCost: Number(delivIn.value || 0) });
+              showToast("تم خصم مواد الستاند من المخزن!");
+            } catch { showToast("تعذر الخصم", true); }
+          };
+          ctrls.appendChild(btn);
         }
         row.appendChild(ctrls); el.appendChild(row);
       });
     }
 
     function renderSummaryAndLogs() {
-      const totalSales = salesLogs.reduce((s, x) => s + (x.sellPrice || 0), 0);
-      const totalCost = salesLogs.reduce((s, x) => s + (x.matCost || 0) + (x.deliveryCost || 0), 0);
+      const mode = calcFilterEl.value;
+      const activeBookings = mode === "done" ? bookings.filter(b => b.status === "done") : bookings;
+
+      let bookingsSales = 0, bookingsCost = 0;
+      activeBookings.forEach(b => {
+        const stand = STANDS.find(s => s.id === guessStandId(b)) || STANDS[0];
+        const sell = parsePrice(b.price) || stand.sell;
+        const deliv = Number(b.deliveryCost || 0);
+        bookingsSales += sell;
+        bookingsCost += stand.matCost + deliv;
+      });
+
+      const directSales = salesLogs.reduce((s, x) => s + (x.sellPrice || 0), 0);
+      const directCost = salesLogs.reduce((s, x) => s + (x.matCost || 0) + (x.deliveryCost || 0), 0);
+
+      const totalSales = bookingsSales + directSales;
+      const totalCost = bookingsCost + directCost;
       const profit = totalSales - totalCost;
       const totalSpent = purchaseLogs.reduce((s, x) => s + (x.cost || 0), 0);
 
       document.getElementById("totalSales").textContent = fmt(totalSales);
-      document.getElementById("salesCountSub").textContent = `${salesLogs.length} ستاند محتسب`;
       document.getElementById("totalCost").textContent = fmt(totalCost);
       document.getElementById("netProfit").textContent = fmt(profit);
       document.getElementById("netProfit").style.color = profit >= 0 ? "#16a34a" : "#dc2626";
@@ -245,6 +317,8 @@
         row.querySelector(".item-controls").appendChild(delBtn); logsEl.appendChild(row);
       });
     }
+
+    calcFilterEl.addEventListener("change", renderSummaryAndLogs);
   </script>
 </body>
 </html>

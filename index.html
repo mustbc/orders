@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مفرز الحجوزات الذكي v3</title>
+  <title>مفرز الحجوزات الذكي v4</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; display: flex; justify-content: center; min-height: 100vh; }
@@ -53,14 +53,14 @@
 <body>
   <div class="container">
     <div class="top-bar">
-      <h1>مفرز الحجوزات <span class="ver">v3</span></h1>
+      <h1>مفرز الحجوزات <span class="ver">v4</span></h1>
       <div class="nav-group">
         <a href="stor.html" class="nav-link amber">المخزن</a>
         <a href="mony.html" class="nav-link green">الحسابات</a>
         <a href="cost.html" class="nav-link">الزبائن (<span id="countBadge">...</span>)</a>
       </div>
     </div>
-    <p class="subtitle">متصل بـ Firebase — يستخرج الطول والعرض والألوان الأربعة الثابتة</p>
+    <p class="subtitle">متصل بـ Firebase — يدعم عدد الرفوف والألوان الأربعة الثابتة</p>
 
     <label for="rawText">كلام الزبون (اختياري إذا رفعت صورة)</label>
     <textarea id="rawText" placeholder="اكتب أو الصق رسالة الزبون هنا..."></textarea>
@@ -99,6 +99,14 @@
         <input type="text" id="widthCm" placeholder="مثال: 80" />
       </div>
       <div>
+        <label for="shelves">عدد الرفوف</label>
+        <select id="shelves">
+          <option value="">اختر...</option>
+          <option value="رف واحد">رف واحد</option>
+          <option value="رفين">رفين</option>
+        </select>
+      </div>
+      <div>
         <label for="color">اللون</label>
         <select id="color">
           <option value="">اختر اللون...</option>
@@ -112,7 +120,7 @@
         <label for="price">السعر مع التوصيل</label>
         <input type="text" id="price" placeholder="السعر الكلي..." />
       </div>
-      <div class="field-full">
+      <div>
         <label for="deliveryDate">تاريخ التسليم</label>
         <input type="text" id="deliveryDate" placeholder="موعد التسليم..." />
       </div>
@@ -170,6 +178,7 @@
     const addressEl = document.getElementById("address");
     const lengthEl = document.getElementById("lengthCm");
     const widthEl = document.getElementById("widthCm");
+    const shelvesEl = document.getElementById("shelves");
     const colorEl = document.getElementById("color");
     const priceEl = document.getElementById("price");
     const dateEl = document.getElementById("deliveryDate");
@@ -192,9 +201,7 @@
     }
 
     function showToast(msg, isError = false) {
-      toastEl.textContent = msg;
-      toastEl.className = isError ? "toast err" : "toast";
-      toastEl.style.display = "block";
+      toastEl.textContent = msg; toastEl.className = isError ? "toast err" : "toast"; toastEl.style.display = "block";
       setTimeout(() => { toastEl.style.display = "none"; }, 4500);
     }
 
@@ -205,19 +212,13 @@
 
     function compressImage(file, maxDim = 1024, quality = 0.78) {
       return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = reject;
+        const reader = new FileReader(); reader.onerror = reject;
         reader.onload = () => {
-          const img = new Image();
-          img.onerror = reject;
+          const img = new Image(); img.onerror = reject;
           img.onload = () => {
             let w = img.width, h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-              else { w = Math.round(w * maxDim / h); h = maxDim; }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = w; canvas.height = h;
+            if (w > maxDim || h > maxDim) { if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } }
+            const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
             canvas.getContext("2d").drawImage(img, 0, 0, w, h);
             const dataUrl = canvas.toDataURL("image/jpeg", quality);
             resolve({ mimeType: "image/jpeg", data: dataUrl.split(",")[1], previewUrl: dataUrl });
@@ -231,11 +232,9 @@
     function renderPreviews() {
       previewList.innerHTML = "";
       uploadedImages.forEach((img, index) => {
-        const item = document.createElement("div");
-        item.className = "preview-item";
+        const item = document.createElement("div"); item.className = "preview-item";
         item.innerHTML = `<img src="${img.previewUrl}" alt="صورة محادثة" />`;
-        const btn = document.createElement("button");
-        btn.type = "button"; btn.className = "preview-remove"; btn.textContent = "×";
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "preview-remove"; btn.textContent = "×";
         btn.onclick = () => { uploadedImages.splice(index, 1); renderPreviews(); };
         item.appendChild(btn); previewList.appendChild(item);
       });
@@ -244,11 +243,9 @@
     function renderProductPreview() {
       productPreview.innerHTML = "";
       if (!productImageDataUrl) return;
-      const item = document.createElement("div");
-      item.className = "preview-item";
+      const item = document.createElement("div"); item.className = "preview-item";
       item.innerHTML = `<img src="${productImageDataUrl}" alt="صورة الطلب" />`;
-      const btn = document.createElement("button");
-      btn.type = "button"; btn.className = "preview-remove"; btn.textContent = "×";
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "preview-remove"; btn.textContent = "×";
       btn.onclick = () => { productImageDataUrl = ""; renderProductPreview(); };
       item.appendChild(btn); productPreview.appendChild(item);
     }
@@ -282,6 +279,9 @@
       let lengthCm = "", widthCm = "";
       const dimMatch = working.match(/(\d{2,3})\s*(?:بـ|ب|في|x|X|\*)\s*(\d{2,3})/);
       if (dimMatch) { lengthCm = dimMatch[1]; widthCm = dimMatch[2]; working = working.replace(dimMatch[0], " "); }
+      let shelves = "";
+      if (/رفين|2\s*رف|طابقين/i.test(working)) shelves = "رفين";
+      else if (/رف\s*واحد|ابو\s*الرف|1\s*رف/i.test(working)) shelves = "رف واحد";
       let deliveryDate = "";
       const labeledDate = working.match(/(?:تاريخ\s*التسليم|موعد\s*التسليم|التسليم|التوصيل|تاريخ)\s*[:\-]?\s*(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?|بعد\s*باجر|باجر|غدا|غداً|اليوم|السبت|الأحد|الاحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)/i);
       const plainDate = working.match(/\b(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)\b/);
@@ -313,19 +313,20 @@
       if (labeledAddress && labeledAddress[1].trim().length >= 3) address = labeledAddress[1];
       else if (locationKeywords.test(working)) address = working.slice(working.search(locationKeywords));
       if (address) address = address.replace(/[:\-]+/g, " ").replace(/\s+/g, " ").trim();
-      return { customerName, phone, address, lengthCm, widthCm, color, price, deliveryDate };
+      return { customerName, phone, address, lengthCm, widthCm, shelves, color, price, deliveryDate };
     }
 
     async function extractWithGemini(raw, images, key) {
       const systemRule = `أنت محلل طلبات خبير لمتجر أثاث/ستاندات عراقي على إنستغرام.
-1. التمييز بين البائع والزبون: رسائل البائع تكون على اليمين/ملونة، ورسائل الزبون على اليسار/رمادية. اعتمد الطلب النهائي الذي اختاره الزبون فقط (مثلاً إذا قال البائع 150 ب 75 وقال الزبون اريد 150 ب 80، فاختر الطول 150 والعرض 80).
+1. التمييز بين البائع والزبون: رسائل البائع على اليمين/ملونة، ورسائل الزبون على اليسار/رمادية. اعتمد الطلب النهائي الذي اختاره الزبون فقط (مثلاً إذا قال البائع 150 ب 75 وقال الزبون اريد 150 ب 80، فاختر الطول 150 والعرض 80).
 2. الطول والعرض (بالسم): أرقام فقط بدون كلمة سم (lengthCm, widthCm).
-3. اللون (حصراً واحد من هذه الأربعة فقط أو فارغ): "جوزي طوخ"، "508 فاتح"، "دملوك"، "بدون لون". حدده من النص أو من صورة عينة اللون في المحادثة.
-4. العنوان: تعرّف على المناطق والأحياء العراقية ونقاط الدلالة حتى بدون كلمة العنوان.
-5. اسم الزبون: من الشريط العلوي لمحادثة إنستغرام أو من كلامه.
-6. السعر مع التوصيل: السعر النهائي المتفق عليه، ولا تخلط أرقام القياس بالسعر.`;
+3. عدد الرفوف (shelves): حصراً "رف واحد" أو "رفين" أو "". حدده من كلام الزبون أو البائع أو صورة الستاند المطلوب.
+4. اللون (حصراً واحد من هذه الأربعة فقط أو فارغ): "جوزي طوخ"، "508 فاتح"، "دملوك"، "بدون لون". حدده من النص أو صورة اللون.
+5. العنوان: تعرّف على المناطق والأحياء العراقية ونقاط الدلالة حتى بدون كلمة العنوان.
+6. اسم الزبون: من الشريط العلوي لمحادثة إنستغرام أو من كلامه.
+7. السعر مع التوصيل: السعر النهائي المتفق عليه، ولا تخلط أرقام القياس بالسعر.`;
 
-      const userPrompt = `استخرج بيانات الزبون النهائية بصيغة JSON فقط:\n{"customerName":"","phone":"","address":"","lengthCm":"","widthCm":"","color":"","price":"","deliveryDate":""}\n${raw ? `النص:\n"""${raw}"""` : ""}`;
+      const userPrompt = `استخرج بيانات الزبون النهائية بصيغة JSON فقط:\n{"customerName":"","phone":"","address":"","lengthCm":"","widthCm":"","shelves":"","color":"","price":"","deliveryDate":""}\n${raw ? `النص:\n"""${raw}"""` : ""}`;
       const parts = [{ text: userPrompt }];
       for (const img of images) parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
 
@@ -364,16 +365,16 @@
         try {
           const data = await extractWithGemini(raw, uploadedImages, key);
           markField(nameEl, data.customerName); markField(phoneEl, data.phone); markField(addressEl, data.address);
-          markField(lengthEl, data.lengthCm); markField(widthEl, data.widthCm); markField(colorEl, data.color);
-          markField(priceEl, data.price); markField(dateEl, data.deliveryDate);
+          markField(lengthEl, data.lengthCm); markField(widthEl, data.widthCm); markField(shelvesEl, data.shelves);
+          markField(colorEl, data.color); markField(priceEl, data.price); markField(dateEl, data.deliveryDate);
           showToast("تم فرز البيانات بدقة! راجعها ثم اضغط حفظ");
         } catch (err) { showToast("خطأ: " + err.message, true); }
         finally { collectBtn.disabled = false; collectBtn.textContent = "تجميع"; }
       } else {
         const data = extractStrictLocal(raw);
         markField(nameEl, data.customerName); markField(phoneEl, data.phone); markField(addressEl, data.address);
-        markField(lengthEl, data.lengthCm); markField(widthEl, data.widthCm); markField(colorEl, data.color);
-        markField(priceEl, data.price); markField(dateEl, data.deliveryDate);
+        markField(lengthEl, data.lengthCm); markField(widthEl, data.widthCm); markField(shelvesEl, data.shelves);
+        markField(colorEl, data.color); markField(priceEl, data.price); markField(dateEl, data.deliveryDate);
         showToast("تم فرز المعلومات! راجعها ثم اضغط حفظ");
       }
     });
@@ -381,7 +382,7 @@
     function clearForm() {
       rawInput.value = ""; uploadedImages = []; productImageDataUrl = "";
       renderPreviews(); renderProductPreview();
-      [nameEl, phoneEl, addressEl, lengthEl, widthEl, colorEl, priceEl, dateEl].forEach(el => markField(el, ""));
+      [nameEl, phoneEl, addressEl, lengthEl, widthEl, shelvesEl, colorEl, priceEl, dateEl].forEach(el => markField(el, ""));
     }
     document.getElementById("clearBtn").addEventListener("click", clearForm);
 
@@ -392,11 +393,11 @@
       try {
         await addDoc(bookingsRef, {
           customerName: customerName || "زبون", phone, address: addressEl.value.trim(),
-          lengthCm: lengthEl.value.trim(), widthCm: widthEl.value.trim(), color: colorEl.value.trim(),
-          price: priceEl.value.trim(), deliveryDate: dateEl.value.trim(), image: productImageDataUrl,
-          status: "working", createdAt: serverTimestamp()
+          lengthCm: lengthEl.value.trim(), widthCm: widthEl.value.trim(), shelves: shelvesEl.value.trim(),
+          color: colorEl.value.trim(), price: priceEl.value.trim(), deliveryDate: dateEl.value.trim(),
+          image: productImageDataUrl, status: "working", deducted: false, createdAt: serverTimestamp()
         });
-        clearForm(); showToast("تم الحفظ! صار موجوداً الآن على التلفون والحاسبة معاً");
+        clearForm(); showToast("تم الحفظ! عند إكماله في صفحة الزبائن سيُخصم من المخزن تلقائياً");
       } catch { showToast("خطأ في الحفظ: تأكد من تفعيل Firestore", true); }
       finally { saveBtn.disabled = false; saveBtn.textContent = "💾 حفظ في صفحة الزبائن (Firebase)"; }
     });
@@ -406,6 +407,7 @@
       if (nameEl.value.trim()) lines.push("• الاسم: " + nameEl.value.trim());
       if (phoneEl.value.trim()) lines.push("• رقم الهاتف: " + phoneEl.value.trim());
       if (addressEl.value.trim()) lines.push("• العنوان: " + addressEl.value.trim());
+      if (shelvesEl.value.trim()) lines.push("• الرفوف: " + shelvesEl.value.trim());
       if (lengthEl.value.trim() || widthEl.value.trim()) lines.push(`• القياس: الطول ${lengthEl.value.trim() || "—"} سم × العرض ${widthEl.value.trim() || "—"} سم`);
       if (colorEl.value.trim()) lines.push("• اللون: " + colorEl.value.trim());
       if (priceEl.value.trim()) lines.push("• السعر مع التوصيل: " + priceEl.value.trim());

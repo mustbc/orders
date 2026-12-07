@@ -8,142 +8,41 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; }
     .wrapper { max-width: 820px; margin: 0 auto; }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
     h1 { margin: 0; font-size: 22px; color: #1e293b; }
     .ver { font-size: 11px; background: #e0e7ff; color: #3730a3; padding: 2px 7px; border-radius: 6px; margin-right: 4px; }
-    .nav-group { display: flex; gap: 8px; flex-wrap: wrap; }
-    .add-btn {
-      text-decoration: none;
-      background: #2563eb;
-      color: #ffffff;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
-    }
+    .nav-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .add-btn { text-decoration: none; background: #2563eb; color: #ffffff; padding: 9px 13px; border-radius: 10px; font-size: 13px; font-weight: 700; }
     .add-btn.green { background: #16a34a; }
+    .add-btn.amber { background: #d97706; }
     .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tab {
-      border: 1.5px solid #cbd5e1;
-      background: #ffffff;
-      color: #334155;
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .tab { border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
     .tab.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
-    .search-box {
-      flex: 1;
-      min-width: 200px;
-      padding: 9px 12px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 14px;
-      outline: none;
-    }
+    .search-box { flex: 1; min-width: 200px; padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; }
     .cards { display: grid; grid-template-columns: 1fr; gap: 14px; }
-    .card {
-      background: #ffffff;
-      border-radius: 16px;
-      padding: 16px;
-      border-right: 6px solid #f59e0b;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
-    }
+    .card { background: #ffffff; border-radius: 16px; padding: 16px; border-right: 6px solid #f59e0b; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); }
     .card.done { border-right-color: #16a34a; background: #fafffb; }
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .cust-name { font-size: 17px; font-weight: 800; color: #0f172a; }
-    .status-badge {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #fef3c7;
-      color: #92400e;
-    }
+    .status-badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; }
     .card.done .status-badge { background: #dcfce7; color: #166534; }
-    .info-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 8px 14px;
-      font-size: 13px;
-      color: #334155;
-      margin-bottom: 12px;
-    }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 14px; font-size: 13px; color: #334155; margin-bottom: 12px; }
     .info-item b { color: #0f172a; }
-    .img-area {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-      padding: 10px;
-      background: #f8fafc;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
-    }
-    .img-area img {
-      width: 64px;
-      height: 64px;
-      object-fit: cover;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-    }
+    .img-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; }
+    .img-area img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
     .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, .file-btn {
-      border: none;
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    button, .file-btn { border: none; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
     .btn-working { background: #fef3c7; color: #92400e; }
     .btn-done { background: #dcfce7; color: #166534; }
     .btn-wa { background: #16a34a; color: #ffffff; }
     .btn-copy-img { background: #0f172a; color: #ffffff; }
     .file-btn { background: #e2e8f0; color: #1e293b; display: inline-block; }
     .file-btn input { display: none; }
-    .btn-del-img { background: #fee2e2; color: #991b1b; }
-    .btn-del { background: #fee2e2; color: #991b1b; margin-right: auto; }
-    .empty {
-      text-align: center;
-      padding: 40px 20px;
-      background: #ffffff;
-      border-radius: 16px;
-      color: #64748b;
-      font-size: 15px;
-    }
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0f172a;
-      color: #ffffff;
-      padding: 10px 18px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      display: none;
-      z-index: 99;
-    }
+    .btn-del-img, .btn-del { background: #fee2e2; color: #991b1b; }
+    .btn-del { margin-right: auto; }
+    .empty { text-align: center; padding: 40px 20px; background: #ffffff; border-radius: 16px; color: #64748b; font-size: 15px; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none; z-index: 99; }
     .toast.err { background: #991b1b; }
   </style>
 </head>
@@ -152,8 +51,9 @@
     <div class="header">
       <h1>قائمة الزبائن والحجوزات <span class="ver">v3</span></h1>
       <div class="nav-group">
+        <a href="stor.html" class="add-btn amber">المخزن</a>
         <a href="mony.html" class="add-btn green">الحسابات</a>
-        <a href="index.html" class="add-btn">+ إضافة حجز جديد</a>
+        <a href="index.html" class="add-btn">+ حجز جديد</a>
       </div>
     </div>
 
@@ -166,11 +66,8 @@
       <input type="text" id="searchInput" class="search-box" placeholder="ابحث بالاسم أو رقم الهاتف..." />
     </div>
 
-    <div id="cardsList" class="cards">
-      <div class="empty">جاري تحميل الحجوزات من Firebase...</div>
-    </div>
+    <div id="cardsList" class="cards"><div class="empty">جاري تحميل الحجوزات من Firebase...</div></div>
   </div>
-
   <div id="toast" class="toast"></div>
 
   <script type="module">
@@ -191,25 +88,17 @@
     const db = getFirestore(app);
     const bookingsRef = collection(db, "bookings");
 
-    let allBookings = [];
-    let currentFilter = "all";
-    const cardsList = document.getElementById("cardsList");
-    const searchInput = document.getElementById("searchInput");
-    const toastEl = document.getElementById("toast");
+    let allBookings = [], currentFilter = "all";
+    const cardsList = document.getElementById("cardsList"), searchInput = document.getElementById("searchInput"), toastEl = document.getElementById("toast");
 
     function showToast(msg, isError = false) {
-      toastEl.textContent = msg;
-      toastEl.className = isError ? "toast err" : "toast";
-      toastEl.style.display = "block";
+      toastEl.textContent = msg; toastEl.className = isError ? "toast err" : "toast"; toastEl.style.display = "block";
       setTimeout(() => { toastEl.style.display = "none"; }, 3500);
     }
 
     onSnapshot(query(bookingsRef, orderBy("createdAt", "desc")), (snapshot) => {
-      allBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-      render();
-    }, () => {
-      cardsList.innerHTML = `<div class="empty">تعذر الاتصال بـ Firestore — تأكد من تفعيل قاعدة البيانات</div>`;
-    });
+      allBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() })); render();
+    }, () => { cardsList.innerHTML = `<div class="empty">تعذر الاتصال بـ Firestore</div>`; });
 
     function formatWaPhone(phone) {
       let digits = (phone || "").replace(/\D/g, "");
@@ -219,9 +108,7 @@
     }
 
     function formatDimensions(item) {
-      if (item.lengthCm || item.widthCm) {
-        return `الطول ${item.lengthCm || "—"} سم × العرض ${item.widthCm || "—"} سم`;
-      }
+      if (item.lengthCm || item.widthCm) return `الطول ${item.lengthCm || "—"} سم × العرض ${item.widthCm || "—"} سم`;
       return item.size || "—";
     }
 
@@ -240,22 +127,14 @@
 
     function compressForCard(file) {
       return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = reject;
+        const reader = new FileReader(); reader.onerror = reject;
         reader.onload = () => {
-          const img = new Image();
-          img.onerror = reject;
+          const img = new Image(); img.onerror = reject;
           img.onload = () => {
-            const maxDim = 600;
-            let w = img.width, h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-              else { w = Math.round(w * maxDim / h); h = maxDim; }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = w; canvas.height = h;
-            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", 0.6));
+            const maxDim = 600; let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) { if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } }
+            const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h); resolve(canvas.toDataURL("image/jpeg", 0.6));
           };
           img.src = reader.result;
         };
@@ -266,86 +145,52 @@
     function convertToPngBlob(dataUrl) {
       return new Promise((resolve) => {
         const img = new Image();
-        img.onload = () => {
-          const c = document.createElement("canvas");
-          c.width = img.width; c.height = img.height;
-          c.getContext("2d").drawImage(img, 0, 0);
-          c.toBlob(resolve, "image/png");
-        };
+        img.onload = () => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; c.getContext("2d").drawImage(img, 0, 0); c.toBlob(resolve, "image/png"); };
         img.src = dataUrl;
       });
     }
 
     async function shareOrCopyWithImage(item) {
-      const msg = buildCompletionText(item);
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const msg = buildCompletionText(item), isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       try {
         if (isMobile && navigator.share) {
-          const res = await fetch(item.image);
-          const blob = await res.blob();
+          const blob = await (await fetch(item.image)).blob();
           const file = new File([blob], "order.jpg", { type: "image/jpeg" });
-          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], text: msg });
-            return;
-          }
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: msg }); return; }
         }
         if (navigator.clipboard && window.ClipboardItem) {
-          const pngBlob = await convertToPngBlob(item.image);
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
-          showToast("تم نسخ الصورة! افتح محادثة الواتساب واضغط لصق (Ctrl+V)");
-          return;
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": await convertToPngBlob(item.image) })]);
+          showToast("تم نسخ الصورة! افتح الواتساب واضغط لصق (Ctrl+V)"); return;
         }
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-      }
-      const a = document.createElement("a");
-      a.href = item.image;
-      a.download = "order-image.jpg";
-      a.click();
+      } catch (err) { if (err && err.name === "AbortError") return; }
+      const a = document.createElement("a"); a.href = item.image; a.download = "order-image.jpg"; a.click();
       showToast("تم تحميل الصورة لإرفاقها في الواتساب");
     }
 
     function sendCompletionWhatsApp(item) {
-      const waPhone = formatWaPhone(item.phone);
-      const msg = buildCompletionText(item);
-      const url = waPhone
-        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
-        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-      window.open(url, "_blank");
+      const waPhone = formatWaPhone(item.phone), msg = buildCompletionText(item);
+      window.open(waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
     function render() {
       const q = searchInput.value.trim().toLowerCase();
-
       document.getElementById("cAll").textContent = allBookings.length;
       document.getElementById("cWork").textContent = allBookings.filter(x => x.status !== "done").length;
       document.getElementById("cDone").textContent = allBookings.filter(x => x.status === "done").length;
 
       const filtered = allBookings.filter(item => {
-        const matchStatus = currentFilter === "all" ||
-          (currentFilter === "done" && item.status === "done") ||
-          (currentFilter === "working" && item.status !== "done");
-        const matchSearch = !q ||
-          (item.customerName || "").toLowerCase().includes(q) ||
-          (item.phone || "").toLowerCase().includes(q);
+        const matchStatus = currentFilter === "all" || (currentFilter === "done" && item.status === "done") || (currentFilter === "working" && item.status !== "done");
+        const matchSearch = !q || (item.customerName || "").toLowerCase().includes(q) || (item.phone || "").toLowerCase().includes(q);
         return matchStatus && matchSearch;
       });
-
-      if (!filtered.length) {
-        cardsList.innerHTML = `<div class="empty">لا توجد حجوزات مطابقة حالياً</div>`;
-        return;
-      }
+      if (!filtered.length) { cardsList.innerHTML = `<div class="empty">لا توجد حجوزات مطابقة حالياً</div>`; return; }
 
       cardsList.innerHTML = "";
       filtered.forEach(item => {
         const card = document.createElement("div");
         card.className = "card" + (item.status === "done" ? " done" : "");
-
         card.innerHTML = `
-          <div class="card-top">
-            <div class="cust-name">${item.customerName || "زبون"}</div>
-            <span class="status-badge">${item.status === "done" ? "تم الإنجاز" : "تحت العمل"}</span>
-          </div>
+          <div class="card-top"><div class="cust-name">${item.customerName || "زبون"}</div><span class="status-badge">${item.status === "done" ? "تم الإنجاز" : "تحت العمل"}</span></div>
           <div class="info-grid">
             <div class="info-item"><b>الهاتف:</b> ${item.phone || "—"}</div>
             <div class="info-item"><b>القياس:</b> ${formatDimensions(item)}</div>
@@ -353,104 +198,50 @@
             <div class="info-item"><b>السعر مع التوصيل:</b> ${item.price || "—"}</div>
             <div class="info-item"><b>تاريخ التسليم:</b> ${item.deliveryDate || "—"}</div>
             <div class="info-item"><b>العنوان:</b> ${item.address || "—"}</div>
-          </div>
-        `;
+          </div>`;
 
-        const imgArea = document.createElement("div");
-        imgArea.className = "img-area";
+        const imgArea = document.createElement("div"); imgArea.className = "img-area";
         if (item.image) {
-          const im = document.createElement("img");
-          im.src = item.image;
-          imgArea.appendChild(im);
-
-          const shareImgBtn = document.createElement("button");
-          shareImgBtn.className = "btn-copy-img";
-          shareImgBtn.textContent = "📤 إرسال الصورة + النص للواتساب";
-          shareImgBtn.onclick = () => shareOrCopyWithImage(item);
-          imgArea.appendChild(shareImgBtn);
+          const im = document.createElement("img"); im.src = item.image; imgArea.appendChild(im);
+          const shareImgBtn = document.createElement("button"); shareImgBtn.className = "btn-copy-img"; shareImgBtn.textContent = "📤 إرسال الصورة + النص للواتساب";
+          shareImgBtn.onclick = () => shareOrCopyWithImage(item); imgArea.appendChild(shareImgBtn);
         }
-
-        const fileLabel = document.createElement("label");
-        fileLabel.className = "file-btn";
-        fileLabel.textContent = item.image ? "تغيير الصورة" : "+ إرفاق صورة للإرسال";
-        const fileIn = document.createElement("input");
-        fileIn.type = "file";
-        fileIn.accept = "image/*";
+        const fileLabel = document.createElement("label"); fileLabel.className = "file-btn"; fileLabel.textContent = item.image ? "تغيير الصورة" : "+ إرفاق صورة للإرسال";
+        const fileIn = document.createElement("input"); fileIn.type = "file"; fileIn.accept = "image/*";
         fileIn.onchange = async (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          try {
-            const compressed = await compressForCard(f);
-            await updateDoc(doc(db, "bookings", item.id), { image: compressed });
-            showToast("تم حفظ الصورة في السحابة!");
-          } catch {
-            showToast("تعذر رفع الصورة", true);
-          }
+          const f = e.target.files?.[0]; if (!f) return;
+          try { await updateDoc(doc(db, "bookings", item.id), { image: await compressForCard(f) }); showToast("تم حفظ الصورة!"); }
+          catch { showToast("تعذر رفع الصورة", true); }
           fileIn.value = "";
         };
-        fileLabel.appendChild(fileIn);
-        imgArea.appendChild(fileLabel);
+        fileLabel.appendChild(fileIn); imgArea.appendChild(fileLabel);
 
         if (item.image) {
-          const delImgBtn = document.createElement("button");
-          delImgBtn.className = "btn-del-img";
-          delImgBtn.textContent = "حذف الصورة";
-          delImgBtn.onclick = async () => {
-            try {
-              await updateDoc(doc(db, "bookings", item.id), { image: "" });
-              showToast("تم حذف الصورة");
-            } catch {
-              showToast("تعذر حذف الصورة", true);
-            }
-          };
+          const delImgBtn = document.createElement("button"); delImgBtn.className = "btn-del-img"; delImgBtn.textContent = "حذف الصورة";
+          delImgBtn.onclick = async () => { try { await updateDoc(doc(db, "bookings", item.id), { image: "" }); showToast("تم حذف الصورة"); } catch {} };
           imgArea.appendChild(delImgBtn);
         }
-
         card.appendChild(imgArea);
 
-        const btns = document.createElement("div");
-        btns.className = "btn-group";
-
-        const btnWork = document.createElement("button");
-        btnWork.className = "btn-working";
-        btnWork.textContent = "تحت العمل";
+        const btns = document.createElement("div"); btns.className = "btn-group";
+        const btnWork = document.createElement("button"); btnWork.className = "btn-working"; btnWork.textContent = "تحت العمل";
         btnWork.onclick = () => updateDoc(doc(db, "bookings", item.id), { status: "working" });
-
-        const btnDone = document.createElement("button");
-        btnDone.className = "btn-done";
-        btnDone.textContent = "تم الإنجاز";
+        const btnDone = document.createElement("button"); btnDone.className = "btn-done"; btnDone.textContent = "تم الإنجاز";
         btnDone.onclick = () => updateDoc(doc(db, "bookings", item.id), { status: "done" });
-
-        const btnWa = document.createElement("button");
-        btnWa.className = "btn-wa";
-        btnWa.textContent = "إرسال النص لرقم الزبون";
+        const btnWa = document.createElement("button"); btnWa.className = "btn-wa"; btnWa.textContent = "إرسال النص لرقم الزبون";
         btnWa.onclick = () => sendCompletionWhatsApp(item);
-
-        const btnDel = document.createElement("button");
-        btnDel.className = "btn-del";
-        btnDel.textContent = "حذف";
-        btnDel.onclick = async () => {
-          if (confirm("هل تريد حذف هذا الحجز نهائياً؟")) {
-            await deleteDoc(doc(db, "bookings", item.id));
-            showToast("تم حذف الحجز");
-          }
-        };
-
-        btns.append(btnWork, btnDone, btnWa, btnDel);
-        card.appendChild(btns);
-        cardsList.appendChild(card);
+        const btnDel = document.createElement("button"); btnDel.className = "btn-del"; btnDel.textContent = "حذف";
+        btnDel.onclick = async () => { if (confirm("هل تريد حذف هذا الحجز نهائياً؟")) { await deleteDoc(doc(db, "bookings", item.id)); showToast("تم حذف الحجز"); } };
+        btns.append(btnWork, btnDone, btnWa, btnDel); card.appendChild(btns); cardsList.appendChild(card);
       });
     }
 
     document.querySelectorAll(".tab").forEach(tab => {
       tab.addEventListener("click", () => {
         document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-        tab.classList.add("active");
-        currentFilter = tab.dataset.filter;
-        render();
+        tab.classList.add("active"); currentFilter = tab.dataset.filter; render();
       });
     });
-
     searchInput.addEventListener("input", render);
   </script>
 </body>

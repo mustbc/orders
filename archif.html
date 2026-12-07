@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الأرشيف - archif</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; }
+    .wrapper { max-width: 820px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 22px; color: #1e293b; }
+    .nav-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-btn { text-decoration: none; background: #0f172a; color: #ffffff; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+    .nav-btn.blue { background: #2563eb; }
+    .nav-btn.green { background: #16a34a; }
+    .nav-btn.amber { background: #d97706; }
+    .search-box { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; margin-bottom: 14px; background: #ffffff; }
+    .card { background: #ffffff; border-radius: 14px; padding: 14px; border-right: 5px solid #64748b; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05); margin-bottom: 10px; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .cust-name { font-size: 16px; font-weight: 800; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px 12px; font-size: 13px; color: #334155; margin-bottom: 10px; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    button { border: none; border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-restore { background: #e0f2fe; color: #0369a1; }
+    .btn-del { background: #fee2e2; color: #991b1b; margin-right: auto; }
+    .empty { text-align: center; padding: 30px; background: #ffffff; border-radius: 14px; color: #64748b; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="header">
+      <h1>أرشيف الطلبات (<span id="archCount">0</span>)</h1>
+      <div class="nav-group">
+        <a href="index.html" class="nav-btn blue">+ حجز جديد</a>
+        <a href="cost.html" class="nav-btn">الزبائن</a>
+        <a href="mony.html" class="nav-btn green">الحسابات</a>
+        <a href="stor.html" class="nav-btn amber">المخزن</a>
+      </div>
+    </div>
+    <input type="text" id="searchInput" class="search-box" placeholder="ابحث في الأرشيف بالاسم أو رقم الهاتف..." />
+    <div id="archList"><div class="empty">جاري تحميل الأرشيف...</div></div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, collection, doc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
+      authDomain: "orders-32a96.firebaseapp.com",
+      projectId: "orders-32a96",
+      storageBucket: "orders-32a96.firebasestorage.app",
+      messagingSenderId: "68290388314",
+      appId: "1:68290388314:web:6804177e66bdc797b21363",
+      measurementId: "G-HLPKQXWZ19"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    let archived = [];
+    const listEl = document.getElementById("archList"), searchInput = document.getElementById("searchInput"), toastEl = document.getElementById("toast");
+
+    function showToast(msg) { toastEl.textContent = msg; toastEl.style.display = "block"; setTimeout(() => { toastEl.style.display = "none"; }, 3000); }
+
+    onSnapshot(query(collection(db, "bookings"), orderBy("createdAt", "desc")), (snap) => {
+      archived = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.archived === true);
+      render();
+    });
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      document.getElementById("archCount").textContent = archived.length;
+      const filtered = archived.filter(x => !q || (x.customerName || "").toLowerCase().includes(q) || (x.phone || "").toLowerCase().includes(q));
+      if (!filtered.length) { listEl.innerHTML = `<div class="empty">الأرشيف فارغ</div>`; return; }
+
+      listEl.innerHTML = "";
+      filtered.forEach(item => {
+        const card = document.createElement("div"); card.className = "card";
+        const dims = (item.lengthCm || item.widthCm) ? `${item.lengthCm || "—"} × ${item.widthCm || "—"} سم` : (item.size || "—");
+        card.innerHTML = `
+          <div class="card-top"><div class="cust-name">${item.customerName || "زبون"}</div><span style="font-size:12px; color:#16a34a; font-weight:700;">مؤرشف ✓</span></div>
+          <div class="info-grid">
+            <div><b>الهاتف:</b> ${item.phone || "—"}</div>
+            <div><b>النوع:</b> ${item.shelves || "—"}</div>
+            <div><b>القياس:</b> ${dims}</div>
+            <div><b>اللون:</b> ${item.color || "—"}</div>
+            <div><b>السعر:</b> ${item.price || "—"}</div>
+            <div><b>العنوان:</b> ${item.address || "—"}</div>
+          </div>`;
+        const btns = document.createElement("div"); btns.className = "btn-group";
+        const btnRes = document.createElement("button"); btnRes.className = "btn-restore"; btnRes.textContent = "↩️ إرجاع للزبائن";
+        btnRes.onclick = async () => { await updateDoc(doc(db, "bookings", item.id), { archived: false }); showToast("تم إرجاع الطلب إلى قائمة الزبائن"); };
+        const btnDel = document.createElement("button"); btnDel.className = "btn-del"; btnDel.textContent = "حذف نهائي";
+        btnDel.onclick = async () => { if (confirm("حذف نهائي؟ (سيُزال من الحسابات أيضاً)")) { await deleteDoc(doc(db, "bookings", item.id)); showToast("تم الحذف"); } };
+        btns.append(btnRes, btnDel); card.appendChild(btns); listEl.appendChild(card);
+      });
+    }
+    searchInput.addEventListener("input", render);
+  </script>
+</body>
+</html>

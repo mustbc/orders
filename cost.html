@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>إدارة الزبائن والحجوزات v3</title>
+  <title>إدارة الزبائن والحجوزات v4</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; }
@@ -29,6 +29,7 @@
     .card.done .status-badge { background: #dcfce7; color: #166534; }
     .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 14px; font-size: 13px; color: #334155; margin-bottom: 12px; }
     .info-item b { color: #0f172a; }
+    .shelves-select { padding: 3px 6px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 700; background: #f8fafc; }
     .img-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; }
     .img-area img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
     .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -49,7 +50,7 @@
 <body>
   <div class="wrapper">
     <div class="header">
-      <h1>قائمة الزبائن والحجوزات <span class="ver">v3</span></h1>
+      <h1>قائمة الزبائن والحجوزات <span class="ver">v4</span></h1>
       <div class="nav-group">
         <a href="stor.html" class="add-btn amber">المخزن</a>
         <a href="mony.html" class="add-btn green">الحسابات</a>
@@ -72,7 +73,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, collection, doc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -87,6 +88,45 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const bookingsRef = collection(db, "bookings");
+    const invDocRef = doc(db, "workshop", "inventory_qty");
+
+    const STANDS = [
+      { id: "1s_60", width: 60, shelves: "رف واحد", woodCm: 580, damlookMl: 667, sealerMl: 750, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 1, nylonUnits: 1 },
+      { id: "1s_75", width: 75, shelves: "رف واحد", woodCm: 616, damlookMl: 667, sealerMl: 750, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 1, nylonUnits: 1 },
+      { id: "1s_100", width: 100, shelves: "رف واحد", woodCm: 920, damlookMl: 1000, sealerMl: 1310, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5 },
+      { id: "2s_60", width: 60, shelves: "رفين", woodCm: 793, damlookMl: 1000, sealerMl: 1310, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5 },
+      { id: "2s_70", width: 70, shelves: "رفين", woodCm: 868, damlookMl: 1000, sealerMl: 1310, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5 },
+      { id: "2s_100", width: 100, shelves: "رفين", woodCm: 1253, damlookMl: 1333, sealerMl: 1875, glovesPairs: 3, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 3, nylonUnits: 2 }
+    ];
+
+    function getStandForItem(item) {
+      const w = parseInt(item.widthCm || item.size || "0", 10);
+      const sh = item.shelves || "";
+      if (sh === "رفين") {
+        if (w === 100) return STANDS[5];
+        if (w === 70 || w === 75) return STANDS[4];
+        return STANDS[3];
+      }
+      if (sh === "رف واحد") {
+        if (w === 100) return STANDS[2];
+        if (w === 75 || w === 70) return STANDS[1];
+        return STANDS[0];
+      }
+      if (w === 75) return STANDS[1];
+      if (w === 70) return STANDS[4];
+      if (w === 100) return STANDS[2];
+      return STANDS[0];
+    }
+
+    async function adjustInventory(stand, direction) {
+      // direction: -1 للخصم عند تم الإنجاز، +1 للإرجاع عند تحت العمل
+      const snap = await getDoc(invDocRef);
+      const cur = snap.exists() ? snap.data() : { woodCm: 0, damlookMl: 0, sealerMl: 0, glovesPairs: 0, sandpaperPcs: 0, thinnerUnits: 0, screwsUnits: 0, nylonUnits: 0 };
+      const keys = ["woodCm", "damlookMl", "sealerMl", "glovesPairs", "sandpaperPcs", "thinnerUnits", "screwsUnits", "nylonUnits"];
+      const next = { ...cur };
+      keys.forEach(k => { next[k] = Math.max(0, Number(cur[k] || 0) + (direction * Number(stand[k] || 0))); });
+      await setDoc(invDocRef, next);
+    }
 
     let allBookings = [], currentFilter = "all";
     const cardsList = document.getElementById("cardsList"), searchInput = document.getElementById("searchInput"), toastEl = document.getElementById("toast");
@@ -116,6 +156,7 @@
       const dims = formatDimensions(item);
       return [
         `مرحباً ${item.customerName || ""}، تم إنجاز طلبك بنجاح!`,
+        item.shelves ? `• النوع: ${item.shelves}` : "",
         dims !== "—" ? `• القياس: ${dims}` : "",
         item.color ? `• اللون: ${item.color}` : "",
         item.price ? `• السعر مع التوصيل: ${item.price}` : "",
@@ -193,12 +234,22 @@
           <div class="card-top"><div class="cust-name">${item.customerName || "زبون"}</div><span class="status-badge">${item.status === "done" ? "تم الإنجاز" : "تحت العمل"}</span></div>
           <div class="info-grid">
             <div class="info-item"><b>الهاتف:</b> ${item.phone || "—"}</div>
+            <div class="info-item"><b>الرفوف:</b>
+              <select class="shelves-select">
+                <option value="رف واحد" ${item.shelves === "رف واحد" ? "selected" : ""}>رف واحد</option>
+                <option value="رفين" ${item.shelves === "رفين" ? "selected" : ""}>رفين</option>
+              </select>
+            </div>
             <div class="info-item"><b>القياس:</b> ${formatDimensions(item)}</div>
             <div class="info-item"><b>اللون:</b> ${item.color || "—"}</div>
             <div class="info-item"><b>السعر مع التوصيل:</b> ${item.price || "—"}</div>
             <div class="info-item"><b>تاريخ التسليم:</b> ${item.deliveryDate || "—"}</div>
             <div class="info-item"><b>العنوان:</b> ${item.address || "—"}</div>
           </div>`;
+
+        card.querySelector(".shelves-select").onchange = (e) => {
+          updateDoc(doc(db, "bookings", item.id), { shelves: e.target.value });
+        };
 
         const imgArea = document.createElement("div"); imgArea.className = "img-area";
         if (item.image) {
@@ -224,14 +275,40 @@
         card.appendChild(imgArea);
 
         const btns = document.createElement("div"); btns.className = "btn-group";
+
         const btnWork = document.createElement("button"); btnWork.className = "btn-working"; btnWork.textContent = "تحت العمل";
-        btnWork.onclick = () => updateDoc(doc(db, "bookings", item.id), { status: "working" });
+        btnWork.onclick = async () => {
+          if (item.deducted) {
+            await adjustInventory(getStandForItem(item), 1);
+            await updateDoc(doc(db, "bookings", item.id), { status: "working", deducted: false });
+            showToast("تم إرجاع المواد للمخزن وإلغاء الاحتساب");
+          } else {
+            await updateDoc(doc(db, "bookings", item.id), { status: "working" });
+          }
+        };
+
         const btnDone = document.createElement("button"); btnDone.className = "btn-done"; btnDone.textContent = "تم الإنجاز";
-        btnDone.onclick = () => updateDoc(doc(db, "bookings", item.id), { status: "done" });
+        btnDone.onclick = async () => {
+          if (!item.deducted) {
+            await adjustInventory(getStandForItem(item), -1);
+            await updateDoc(doc(db, "bookings", item.id), { status: "done", deducted: true });
+            showToast("تم الإنجاز وخصم المواد من المخزن تلقائياً!");
+          } else {
+            await updateDoc(doc(db, "bookings", item.id), { status: "done" });
+          }
+        };
+
         const btnWa = document.createElement("button"); btnWa.className = "btn-wa"; btnWa.textContent = "إرسال النص لرقم الزبون";
         btnWa.onclick = () => sendCompletionWhatsApp(item);
+
         const btnDel = document.createElement("button"); btnDel.className = "btn-del"; btnDel.textContent = "حذف";
-        btnDel.onclick = async () => { if (confirm("هل تريد حذف هذا الحجز نهائياً؟")) { await deleteDoc(doc(db, "bookings", item.id)); showToast("تم حذف الحجز"); } };
+        btnDel.onclick = async () => {
+          if (confirm("هل تريد حذف هذا الحجز نهائياً؟")) {
+            if (item.deducted) await adjustInventory(getStandForItem(item), 1);
+            await deleteDoc(doc(db, "bookings", item.id));
+            showToast("تم حذف الحجز");
+          }
+        };
         btns.append(btnWork, btnDone, btnWa, btnDel); card.appendChild(btns); cardsList.appendChild(card);
       });
     }

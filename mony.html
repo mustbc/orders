@@ -276,9 +276,14 @@
     }
 
     function parsePrice(val) {
-      const clean = normalizeDigits(val).replace(/[^\d]/g, "");
-      const num = parseInt(clean, 10);
-      return Number.isFinite(num) && num > 0 ? num : 0;
+      let s = normalizeDigits(val).trim();
+      if (!s) return 0;
+      s = s.replace(/([.,])(?=\d{3}(\D|$))/g, "");
+      const match = s.match(/\d+(?:[.,]\d+)?/);
+      if (!match) return 0;
+      const num = parseFloat(match[0].replace(",", "."));
+      if (!Number.isFinite(num) || num <= 0) return 0;
+      return num < 1000 ? Math.round(num * 1000) : Math.round(num);
     }
 
     function resolveStand(b) {
@@ -350,7 +355,6 @@
           purchases.push({ id: docSnap.id, ...docSnap.data() });
         });
 
-        // ترتيب من الأحدث للأقدم
         doneBookings.sort((a, b) =>
           toMillis(b.doneAt || b.updatedAt || b.createdAt) -
           toMillis(a.doneAt || a.updatedAt || a.createdAt)

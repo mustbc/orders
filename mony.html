@@ -327,15 +327,20 @@
       if (b.standKey && STANDS[b.standKey]) return STANDS[b.standKey];
       const shelvesStr = String(b.shelves || "");
       const isTwo = shelvesStr.includes("رفين") || shelvesStr.includes("2");
-      const len = parseInt(normalizeDigits(b.lengthCm), 10) || 60;
+
+      const w = parseInt(normalizeDigits(b.widthCm), 10) || 0;
+      const l = parseInt(normalizeDigits(b.lengthCm), 10) || 0;
+      let size = 60;
+      if (w > 0 && w < 130) size = w;
+      else if (l > 0 && l < 130) size = l;
 
       if (isTwo) {
-        if (len >= 90) return STANDS["2s_100"];
-        if (len >= 68) return STANDS["2s_70"];
+        if (size >= 90) return STANDS["2s_100"];
+        if (size >= 68) return STANDS["2s_70"];
         return STANDS["2s_60"];
       } else {
-        if (len >= 90) return STANDS["1s_100"];
-        if (len >= 70) return STANDS["1s_75"];
+        if (size >= 90) return STANDS["1s_100"];
+        if (size >= 70) return STANDS["1s_75"];
         return STANDS["1s_60"];
       }
     }

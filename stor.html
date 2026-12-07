@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المخزن والمواد - stor</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; }
+    .wrapper { max-width: 920px; margin: 0 auto; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 22px; color: #1e293b; }
+    .nav-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-btn {
+      text-decoration: none;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .nav-btn.blue { background: #2563eb; }
+    .nav-btn.green { background: #16a34a; }
+    .nav-btn.amber { background: #d97706; }
+
+    .panel {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      margin-bottom: 16px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .panel h2 { margin: 0; font-size: 17px; color: #1e293b; }
+
+    .inv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .inv-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .inv-card.low { border-color: #ef4444; background: #fef2f2; }
+    .inv-title { font-size: 14px; font-weight: 800; color: #1e293b; margin-bottom: 4px; }
+    .inv-current { font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 2px; }
+    .inv-sub { font-size: 11px; color: #64748b; margin-bottom: 10px; }
+    .edit-row { display: flex; gap: 6px; }
+    .edit-row input {
+      flex: 1;
+      padding: 8px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      background: #ffffff;
+      outline: none;
+    }
+    .edit-row input:focus { border-color: #2563eb; }
+
+    button {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-save { background: #16a34a; color: #ffffff; white-space: nowrap; }
+    .btn-dark { background: #0f172a; color: #ffffff; }
+    .btn-primary { background: #2563eb; color: #ffffff; font-size: 14px; padding: 11px 16px; }
+    .btn-buy { background: #e0f2fe; color: #0369a1; }
+    .btn-buy:hover { background: #bae6fd; }
+
+    .quick-buy { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 13px;
+      background: #f8fafc;
+      outline: none;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      z-index: 99;
+    }
+    .toast.err { background: #991b1b; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="header">
+      <h1>إدارة المخزن والمواد</h1>
+      <div class="nav-btns">
+        <a href="index.html" class="nav-btn blue">+ حجز جديد</a>
+        <a href="cost.html" class="nav-btn">الزبائن</a>
+        <a href="mony.html" class="nav-btn green">الحسابات</a>
+        <a href="stor.html" class="nav-btn amber">المخزن</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>المواد المتبقية (تعديل وحفظ مباشر)</h2>
+        <button class="btn-dark" id="resetDefaultBtn" type="button">تعبئة الرصيد الافتتاحي</button>
+      </div>
+      <div class="inv-grid" id="invGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>إضافة مشتريات جديدة للمخزن</h2>
+      </div>
+      <div class="quick-buy">
+        <button class="btn-buy" data-mat="woodCm" data-qty="4000" data-cost="80000">+ 10 خشبات (4000 سم) بـ 80,000</button>
+        <button class="btn-buy" data-mat="damlook" data-qty="13500" data-cost="13500">+ دملوك بـ 13,500</button>
+        <button class="btn-buy" data-mat="sealer" data-qty="12000" data-cost="12000">+ سلر بـ 12,000</button>
+        <button class="btn-buy" data-mat="thinner" data-qty="5500" data-cost="5500">+ ثنر بـ 5,500</button>
+        <button class="btn-buy" data-mat="screws" data-qty="3500" data-cost="3500">+ براغي بـ 3,500</button>
+        <button class="btn-buy" data-mat="nylon" data-qty="5000" data-cost="5000">+ نايلون بـ 5,000</button>
+        <button class="btn-buy" data-mat="gloves" data-qty="6000" data-cost="6000">+ كفوف بـ 6,000</button>
+        <button class="btn-buy" data-mat="sandpaper" data-qty="2500" data-cost="2500">+ كاغد جام بـ 2,500</button>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label for="manualMat">المادة</label>
+          <select id="manualMat">
+            <option value="woodCm">خشب (بالسم)</option>
+            <option value="damlook">دملوك (بالدينار)</option>
+            <option value="sealer">سلر (بالدينار)</option>
+            <option value="thinner">ثنر (بالدينار)</option>
+            <option value="screws">براغي (بالدينار)</option>
+            <option value="nylon">نايلون تغليف (بالدينار)</option>
+            <option value="gloves">كفوف (بالدينار)</option>
+            <option value="sandpaper">كاغد جام (بالدينار)</option>
+          </select>
+        </div>
+        <div>
+          <label for="manualQty">الكمية المضافة</label>
+          <input type="number" id="manualQty" placeholder="مثال: 400 أو 5000" />
+        </div>
+        <div>
+          <label for="manualCost">المبلغ المدفوع (دينار)</label>
+          <input type="number" id="manualCost" placeholder="مثال: 8000" />
+        </div>
+        <div>
+          <button class="btn-primary" id="manualAddBtn" type="button" style="width:100%;">+ إضافة للمخزن</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, collection, doc, getDoc, setDoc, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
+      authDomain: "orders-32a96.firebaseapp.com",
+      projectId: "orders-32a96",
+      storageBucket: "orders-32a96.firebasestorage.app",
+      messagingSenderId: "68290388314",
+      appId: "1:68290388314:web:6804177e66bdc797b21363",
+      measurementId: "G-HLPKQXWZ19"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const invDocRef = doc(db, "workshop", "inventory");
+    const purchaseLogsRef = collection(db, "purchase_logs");
+
+    const INITIAL_INV = {
+      woodCm: 580,
+      damlook: 6000,
+      sealer: 12000,
+      screws: 250,
+      nylon: 0,
+      thinner: 5000,
+      sandpaper: 2500,
+      gloves: 2500
+    };
+
+    const MAT_LABELS = {
+      woodCm: { title: "🪵 الخشب", unit: "سم", minWarn: 600 },
+      damlook: { title: "🎨 الدملوك", unit: "د.ع", minWarn: 2500 },
+      sealer: { title: "🧴 السلر", unit: "د.ع", minWarn: 2500 },
+      thinner: { title: "🧪 الثنر", unit: "د.ع", minWarn: 1000 },
+      screws: { title: "🔩 البراغي", unit: "د.ع", minWarn: 500 },
+      nylon: { title: "📦 نايلون التغليف", unit: "د.ع", minWarn: 1500 },
+      sandpaper: { title: "📄 كاغد جام", unit: "د.ع", minWarn: 500 },
+      gloves: { title: "🧤 الكفوف", unit: "د.ع", minWarn: 500 }
+    };
+
+    let inventory = { ...INITIAL_INV };
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = isError ? "toast err" : "toast";
+      toastEl.style.display = "block";
+      setTimeout(() => { toastEl.style.display = "none"; }, 3500);
+    }
+
+    function fmt(n) {
+      return Math.round(n || 0).toLocaleString("en-US") + " د.ع";
+    }
+
+    getDoc(invDocRef).then((snap) => {
+      if (!snap.exists()) setDoc(invDocRef, INITIAL_INV);
+    });
+
+    onSnapshot(invDocRef, (snap) => {
+      if (snap.exists()) inventory = { ...INITIAL_INV, ...snap.data() };
+      renderInventory();
+    });
+
+    function renderInventory() {
+      const grid = document.getElementById("invGrid");
+      grid.innerHTML = "";
+      Object.keys(MAT_LABELS).forEach(k => {
+        const meta = MAT_LABELS[k];
+        const val = Number(inventory[k] || 0);
+        const isLow = val < meta.minWarn;
+        const card = document.createElement("div");
+        card.className = "inv-card" + (isLow ? " low" : "");
+
+        const sub = k === "woodCm"
+          ? `يعادل ${(val / 400).toFixed(2)} خشبة (${fmt(val * 20)})`
+          : (isLow ? "رصيد منخفض!" : "متوفر في الورشة");
+
+        card.innerHTML = `
+          <div class="inv-title">${meta.title}</div>
+          <div class="inv-current">${Math.round(val).toLocaleString("en-US")} ${meta.unit}</div>
+          <div class="inv-sub">${sub}</div>
+          <div class="edit-row">
+            <input type="number" class="val-input" value="${val}" />
+            <button class="btn-save" type="button">حفظ التعديل</button>
+          </div>
+        `;
+
+        card.querySelector(".btn-save").onclick = async () => {
+          const newVal = Number(card.querySelector(".val-input").value);
+          if (isNaN(newVal) || newVal < 0) return showToast("أدخل رقماً صحيحاً", true);
+          const nextInv = { ...inventory, [k]: newVal };
+          await setDoc(invDocRef, nextInv);
+          showToast(`تم حفظ ${meta.title}: ${newVal} ${meta.unit}`);
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    async function addPurchase(matKey, qty, cost, label) {
+      const nextInv = { ...inventory, [matKey]: Number(inventory[matKey] || 0) + Number(qty) };
+      await setDoc(invDocRef, nextInv);
+      await addDoc(purchaseLogsRef, {
+        matKey,
+        qty: Number(qty),
+        cost: Number(cost),
+        title: label,
+        createdAt: serverTimestamp()
+      });
+      showToast(`تمت إضافة ${label} للمخزن!`);
+    }
+
+    document.querySelectorAll(".btn-buy").forEach(btn => {
+      btn.onclick = () => addPurchase(
+        btn.dataset.mat,
+        Number(btn.dataset.qty),
+        Number(btn.dataset.cost),
+        btn.textContent.replace("+ ", "")
+      );
+    });
+
+    document.getElementById("manualAddBtn").onclick = async () => {
+      const mat = document.getElementById("manualMat").value;
+      const qty = Number(document.getElementById("manualQty").value);
+      const cost = Number(document.getElementById("manualCost").value);
+      if (!qty || qty <= 0) return showToast("أدخل الكمية بشكل صحيح", true);
+      await addPurchase(mat, qty, cost || 0, `${MAT_LABELS[mat].title} (${qty} ${MAT_LABELS[mat].unit})`);
+      document.getElementById("manualQty").value = "";
+      document.getElementById("manualCost").value = "";
+    };
+
+    document.getElementById("resetDefaultBtn").onclick = async () => {
+      if (confirm("هل تريد ضبط المخزن على رصيدك الافتتاحي المحدد؟")) {
+        await setDoc(invDocRef, INITIAL_INV);
+        showToast("تم ضبط الرصيد الافتتاحي بنجاح");
+      }
+    };
+  </script>
+</body>
+</html>

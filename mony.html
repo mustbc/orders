@@ -39,11 +39,42 @@
     .nav a:hover { background: #e5e7eb; }
     .nav a.active { background: #1d4ed8; color: #fff; }
 
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
     h1 {
-      margin: 0 0 14px;
+      margin: 0;
       font-size: 22px;
       color: #111827;
     }
+    .reset-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .reset-note {
+      font-size: 12px;
+      color: #6b7280;
+    }
+    .btn-reset-all {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
+    }
+    .btn-reset-all:hover { background: #b91c1c; }
+    .btn-reset-all:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .summary-grid {
       display: grid;
@@ -204,7 +235,13 @@
       <a href="mony.html" class="active">💰 الحسابات</a>
     </nav>
 
-    <h1>💰 الحسابات والأرباح</h1>
+    <div class="page-header">
+      <h1>💰 الحسابات والأرباح</h1>
+      <div class="reset-wrap">
+        <span id="resetDateNote" class="reset-note"></span>
+        <button id="resetAllAccountingBtn" class="btn-reset-all">🔄 تصفير الحسابات</button>
+      </div>
+    </div>
 
     <div id="loadingBox" class="loading">جاري تحميل الحسابات من قاعدة البيانات...</div>
 
@@ -301,7 +338,9 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, getDocs, deleteDoc, updateDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getFirestore, collection, getDocs, getDoc, setDoc, deleteDoc, updateDoc, doc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -409,6 +448,25 @@
         .replace(/"/g, "&quot;");
     }
 
+    document.getElementById("resetAllAccountingBtn").addEventListener("click", async () => {
+      const ok = confirm(
+        "هل تريد تصفير جميع الحسابات والبدء من الصفر؟\n(لن يتم حذف طلبات الزبائن أو الأرشيف، فقط ستبدأ الحسابات من 0 من هذه اللحظة)"
+      );
+      if (!ok) return;
+      const btn = document.getElementById("resetAllAccountingBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري التصفير...";
+      try {
+        await setDoc(doc(db, "workshop", "accounting"), { resetAt: serverTimestamp() }, { merge: true });
+        await loadData();
+      } catch (err) {
+        alert("تعذر تصفير الحسابات: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔄 تصفير الحسابات";
+      }
+    });
+
     async function updateDeliveryFee(bookingId, inputEl) {
       const val = Math.max(0, Math.round(Number(normalizeDigits(inputEl.value)) || 0));
       inputEl.disabled = true;
@@ -454,22 +512,37 @@
 
     async function loadData() {
       try {
-        const [bookingsSnap, purchasesSnap] = await Promise.all([
+        const [bookingsSnap, purchasesSnap, accSnap] = await Promise.all([
           getDocs(collection(db, "bookings")),
-          getDocs(collection(db, "purchase_logs"))
+          getDocs(collection(db, "purchase_logs")),
+          getDoc(doc(db, "workshop", "accounting"))
         ]);
+
+        const resetAt = accSnap.exists() ? accSnap.data().resetAt : null;
+        const resetMs = toMillis(resetAt);
+
+        document.getElementById("resetDateNote").textContent = resetMs
+          ? `آخر تصفير: ${fmtDate(resetMs)}`
+          : "";
 
         const doneBookings = [];
         bookingsSnap.forEach(docSnap => {
           const d = docSnap.data();
           if (d.status === "done") {
-            doneBookings.push({ id: docSnap.id, ...d });
+            const itemMs = toMillis(d.doneAt || d.updatedAt || d.createdAt);
+            if (!resetMs || itemMs >= resetMs) {
+              doneBookings.push({ id: docSnap.id, ...d });
+            }
           }
         });
 
         const purchases = [];
         purchasesSnap.forEach(docSnap => {
-          purchases.push({ id: docSnap.id, ...docSnap.data() });
+          const d = docSnap.data();
+          const itemMs = toMillis(d.createdAt || d.date);
+          if (!resetMs || itemMs >= resetMs) {
+            purchases.push({ id: docSnap.id, ...d });
+          }
         });
 
         doneBookings.sort((a, b) =>

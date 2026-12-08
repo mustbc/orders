@@ -256,7 +256,7 @@
         <div class="card capital" id="capitalCard">
           <div class="card-title">🏦 رصيد رأس المال (صندوق الكلفة)</div>
           <div class="card-value" id="capitalBalanceVal">0 د.ع</div>
-          <div class="card-sub" id="capitalSub">كلفة الستاندات الداخلة − (المشتريات الأساسية + النثرية)</div>
+          <div class="card-sub" id="capitalSub">كلف داخلة + إضافات − مصروفات</div>
         </div>
 
         <div class="card sales">
@@ -512,10 +512,11 @@
 
     async function loadData() {
       try {
-        const [bookingsSnap, purchasesSnap, accSnap] = await Promise.all([
+        const [bookingsSnap, purchasesSnap, accSnap, capAddSnap] = await Promise.all([
           getDocs(collection(db, "bookings")),
           getDocs(collection(db, "purchase_logs")),
-          getDoc(doc(db, "workshop", "accounting"))
+          getDoc(doc(db, "workshop", "accounting")),
+          getDocs(collection(db, "capital_additions"))
         ]);
 
         const resetAt = accSnap.exists() ? accSnap.data().resetAt : null;
@@ -542,6 +543,15 @@
           const itemMs = toMillis(d.createdAt || d.date);
           if (!resetMs || itemMs >= resetMs) {
             purchases.push({ id: docSnap.id, ...d });
+          }
+        });
+
+        let capitalAdditionsTotal = 0;
+        capAddSnap.forEach(docSnap => {
+          const d = docSnap.data();
+          const itemMs = toMillis(d.createdAt);
+          if (!resetMs || itemMs >= resetMs) {
+            capitalAdditionsTotal += Number(d.amount || 0);
           }
         });
 
@@ -635,7 +645,7 @@
         });
 
         const totalSpent = wholesaleTotal + extraTotal;
-        const capitalBalance = totalMatCost - totalSpent;
+        const capitalBalance = totalMatCost + capitalAdditionsTotal - totalSpent;
 
         const capitalCard = document.getElementById("capitalCard");
         capitalCard.classList.toggle("negative", capitalBalance < 0);
@@ -643,7 +653,7 @@
         document.getElementById("pureProfitVal").textContent = fmtIQD(pureProfit);
         document.getElementById("capitalBalanceVal").textContent = fmtIQD(capitalBalance);
         document.getElementById("capitalSub").textContent =
-          `كلف داخلة (${fmtIQD(totalMatCost)}) − مصروفات (${fmtIQD(totalSpent)})`;
+          `كلف داخلة (${fmtIQD(totalMatCost)}) + إضافات (${fmtIQD(capitalAdditionsTotal)}) − مصروفات (${fmtIQD(totalSpent)})`;
 
         document.getElementById("netSalesVal").textContent = fmtIQD(netSales);
         document.getElementById("salesCountSub").textContent = `${doneBookings.length} طلب منجز (نشط + مؤرشف)`;

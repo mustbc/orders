@@ -3,110 +3,295 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>المخزن والمواد - stor</title>
+  <title>المخزن ورأس المال</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; }
-    .wrapper { max-width: 920px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-    h1 { margin: 0; font-size: 22px; color: #1e293b; }
-    .nav-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-    .nav-btn { text-decoration: none; background: #0f172a; color: #ffffff; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; }
-    .nav-btn.blue { background: #2563eb; }
-    .nav-btn.green { background: #16a34a; }
-    .nav-btn.amber { background: #d97706; }
-    .nav-btn.gray { background: #475569; }
-    .panel { background: #ffffff; border-radius: 16px; padding: 18px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); margin-bottom: 16px; }
-    .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-    .panel h2 { margin: 0; font-size: 17px; color: #1e293b; }
-    .inv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .inv-card { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 14px; }
-    .inv-card.low { border-color: #ef4444; background: #fef2f2; }
-    .inv-title { font-size: 14px; font-weight: 800; color: #1e293b; margin-bottom: 4px; }
-    .inv-current { font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 2px; }
-    .inv-sub { font-size: 11px; color: #64748b; margin-bottom: 10px; }
-    .edit-row { display: flex; gap: 6px; }
-    .edit-row input { flex: 1; padding: 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #ffffff; outline: none; }
-    button { border: none; border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .btn-save { background: #16a34a; color: #ffffff; white-space: nowrap; }
-    .btn-dark { background: #0f172a; color: #ffffff; }
-    .btn-primary { background: #2563eb; color: #ffffff; font-size: 14px; padding: 11px 16px; }
-    .btn-purple { background: #7c3aed; color: #ffffff; font-size: 14px; padding: 11px 16px; }
-    .btn-buy { background: #e0f2fe; color: #0369a1; }
-    .quick-buy { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
-    label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
-    input, select { width: 100%; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; background: #f8fafc; outline: none; }
-    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none; z-index: 99; }
-    .toast.err { background: #991b1b; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #f3f5f8;
+      color: #1f2937;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: #fff;
+      padding: 10px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .nav a {
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #374151;
+      background: #f3f4f6;
+      transition: 0.15s;
+    }
+    .nav a:hover { background: #e5e7eb; }
+    .nav a.active { background: #d97706; color: #fff; }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      color: #111827;
+    }
+
+    .capital-box {
+      background: #f0f9ff;
+      border: 1.5px solid #bae6fd;
+      border-right: 5px solid #0284c7;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .capital-box.negative {
+      background: #fef2f2;
+      border-color: #fecaca;
+      border-right-color: #dc2626;
+    }
+    .cap-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .cap-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0369a1;
+    }
+    .capital-box.negative .cap-title { color: #991b1b; }
+    .cap-val {
+      font-size: 25px;
+      font-weight: 800;
+      color: #075985;
+    }
+    .capital-box.negative .cap-val { color: #b91c1c; }
+    .cap-sub {
+      font-size: 12.5px;
+      color: #475569;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .cap-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: rgba(255,255,255,0.85);
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .cap-form input {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .cap-form input[type="number"] { width: 150px; }
+    .cap-form input[type="text"] { flex: 1; min-width: 160px; }
+
+    .cap-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cap-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.9);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .section h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      color: #111827;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .mat-card {
+      background: #f9fafb;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .mat-card.low {
+      background: #fef2f2;
+      border-color: #fca5a5;
+    }
+    .mat-name {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .mat-qty {
+      font-size: 20px;
+      font-weight: 800;
+      color: #111827;
+    }
+    .mat-sub {
+      font-size: 12px;
+      color: #6b7280;
+      margin: 4px 0 10px;
+    }
+    .row-edit {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .row-edit input {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; width: 100%; }
+    .btn-purple { background: #7c3aed; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-del-sm {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .extra-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .extra-form input {
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .extra-form input[type="text"] { flex: 1; min-width: 180px; }
+    .extra-form input[type="number"] { width: 150px; }
+
+    .loading {
+      text-align: center;
+      padding: 30px;
+      color: #4b5563;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
-  <div class="wrapper">
-    <div class="header">
-      <h1>إدارة المخزن والمواد</h1>
-      <div class="nav-btns">
-        <a href="index.html" class="nav-btn blue">+ حجز جديد</a>
-        <a href="cost.html" class="nav-btn">الزبائن</a>
-        <a href="archif.html" class="nav-btn gray">الأرشيف</a>
-        <a href="mony.html" class="nav-btn green">الحسابات</a>
-      </div>
+  <div class="container">
+    <nav class="nav">
+      <a href="index.html">➕ استخراج طلب</a>
+      <a href="cost.html">📋 الزبائن</a>
+      <a href="archif.html">📦 الأرشيف</a>
+      <a href="stor.html" class="active">🏭 المخزن</a>
+      <a href="mony.html">💰 الحسابات</a>
+    </nav>
+
+    <div class="page-header">
+      <h1>🏭 إدارة المخزن ورأس المال</h1>
+      <button id="resetInvBtn" class="btn btn-red">🗑️ تصفير المخزن</button>
     </div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2>المواد المتبقية بالكميات (تعديل وحفظ مباشر)</h2>
-        <button class="btn-dark" id="resetDefaultBtn" type="button">تصفير المخزن (جعل الكل 0)</button>
-      </div>
-      <div class="inv-grid" id="invGrid"></div>
-    </div>
+    <div id="loadingBox" class="loading">جاري تحميل بيانات المخزن...</div>
 
-    <div class="panel">
-      <div class="panel-head"><h2>إضافة مشتريات أساسية للمخزن</h2></div>
-      <div class="quick-buy">
-        <button class="btn-buy" data-mat="woodCm" data-qty="4000" data-cost="80000">+ 10 خشبات (4000 سم) بـ 80,000</button>
-        <button class="btn-buy" data-mat="damlookMl" data-qty="4500" data-cost="13500">+ علبة دملوك (4.5 لتر) بـ 13,500</button>
-        <button class="btn-buy" data-mat="sealerMl" data-qty="4500" data-cost="5500">+ علبة سلر (4.5 لتر) بـ 5,500</button>
-        <button class="btn-buy" data-mat="glovesPairs" data-qty="80" data-cost="6000">+ باكيت كفوف (80 فردة) بـ 6,000</button>
-        <button class="btn-buy" data-mat="sandpaperPcs" data-qty="20" data-cost="5000">+ 20 قطعة كاغد جام بـ 5,000</button>
-        <button class="btn-buy" data-mat="thinnerUnits" data-qty="11" data-cost="5500">+ بطل ثنر (11 ستاند) بـ 5,500</button>
-        <button class="btn-buy" data-mat="screwsUnits" data-qty="14" data-cost="3500">+ علبة براغي (14 ستاند) بـ 3,500</button>
-        <button class="btn-buy" data-mat="nylonUnits" data-qty="5" data-cost="5000">+ رولة نايلون (5 ستاندات) بـ 5,000</button>
-      </div>
-      <div class="form-grid">
-        <div>
-          <label for="manualMat">المادة</label>
-          <select id="manualMat">
-            <option value="woodCm">خشب (بالسم)</option>
-            <option value="damlookMl">دملوك (بالمليلتر)</option>
-            <option value="sealerMl">سلر (بالمليلتر)</option>
-            <option value="glovesPairs">كفوف (عدد الباكيتات × 80)</option>
-            <option value="sandpaperPcs">كاغد جام (بالقطعة)</option>
-            <option value="thinnerUnits">ثنر (حصة ستاند)</option>
-            <option value="screwsUnits">براغي (حصة ستاند)</option>
-            <option value="nylonUnits">نايلون تغليف (حصة ستاند)</option>
-          </select>
+    <div id="mainContent" style="display:none;">
+      <!-- صندوق رأس المال -->
+      <div class="capital-box" id="capitalBox">
+        <div class="cap-top">
+          <div class="cap-title">🏦 صندوق رأس المال المتاح بالمخزن</div>
+          <div class="cap-val" id="capBalanceVal">0 د.ع</div>
         </div>
-        <div><label for="manualQty">الكمية / عدد الباكيتات</label><input type="number" step="any" id="manualQty" placeholder="مثال: 1 أو 400" /></div>
-        <div><label for="manualCost">المبلغ المدفوع</label><input type="number" id="manualCost" placeholder="مثال: 6000" /></div>
-        <div><button class="btn-primary" id="manualAddBtn" type="button" style="width:100%;">+ إضافة للمخزن</button></div>
-      </div>
-    </div>
+        <div class="cap-sub" id="capBreakdown">جاري الحساب...</div>
 
-    <div class="panel">
-      <div class="panel-head"><h2>مشتريات إضافية للورشة (تُطرح من صافي الربح)</h2></div>
-      <div class="form-grid">
-        <div><label for="extraTitle">اسم الشغلة</label><input type="text" id="extraTitle" placeholder="مثال: لاصق شفاف / صبغ ميدو / كطن / برينة" /></div>
-        <div><label for="extraCost">المبلغ المدفوع (دينار)</label><input type="number" id="extraCost" placeholder="مثال: 3000" /></div>
-        <div><button class="btn-purple" id="extraAddBtn" type="button" style="width:100%;">+ تسجيل وخصم من الربح</button></div>
+        <div class="cap-form">
+          <input type="number" id="capAddAmount" min="1" step="500" placeholder="المبلغ (د.ع)" />
+          <input type="text" id="capAddNote" placeholder="ملاحظة (مثلاً: مبلغ خارجي / دعم)" />
+          <button id="capAddBtn" class="btn btn-blue">➕ إضافة لرأس المال</button>
+        </div>
+
+        <div class="cap-list" id="capAdditionsList"></div>
+      </div>
+
+      <!-- المواد الأساسية -->
+      <div class="section">
+        <h2>🪵 المواد الأساسية بالمخزن</h2>
+        <div class="grid" id="materialsGrid"></div>
+      </div>
+
+      <!-- النثرية والمشتريات الإضافية -->
+      <div class="section">
+        <h2>🧰 مشتريات إضافية للورشة (نثرية)</h2>
+        <div class="extra-form">
+          <input type="text" id="extraName" placeholder="اسم المادة (لاصق، ميدو، قطن، برينة...)" />
+          <input type="number" id="extraCost" min="1" step="250" placeholder="المبلغ (د.ع)" />
+          <button id="extraAddBtn" class="btn btn-purple">➕ تسجيل نثرية</button>
+        </div>
       </div>
     </div>
   </div>
-  <div id="toast" class="toast"></div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, collection, doc, getDoc, setDoc, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, deleteDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -120,87 +305,389 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const invDocRef = doc(db, "workshop", "inventory_qty");
-    const purchaseLogsRef = collection(db, "purchase_logs");
-    const INITIAL_INV = { woodCm: 0, damlookMl: 0, sealerMl: 0, glovesPairs: 0, sandpaperPcs: 0, thinnerUnits: 0, screwsUnits: 0, nylonUnits: 0 };
 
-    const MAT_LABELS = {
-      woodCm: { title: "🪵 الخشب", unit: "سم", minWarn: 600 },
-      damlookMl: { title: "🎨 الدملوك", unit: "مل", minWarn: 700 },
-      sealerMl: { title: "🧴 السلر", unit: "مل", minWarn: 800 },
-      glovesPairs: { title: "🧤 الكفوف (بالباكيت)", unit: "باكيت", minWarn: 12 },
-      sandpaperPcs: { title: "📄 كاغد جام", unit: "قطعة", minWarn: 6 },
-      thinnerUnits: { title: "🧪 الثنر", unit: "حصة ستاند", minWarn: 2 },
-      screwsUnits: { title: "🔩 البراغي", unit: "حصة ستاند", minWarn: 2 },
-      nylonUnits: { title: "📦 نايلون التغليف", unit: "حصة ستاند", minWarn: 2 }
+    const INITIAL_INV = {
+      woodCm: 0,
+      damlookMl: 0,
+      sealerMl: 0,
+      glovesPairs: 0,
+      sandpaperPcs: 0,
+      thinnerUnits: 0,
+      screwsUnits: 0,
+      nylonUnits: 0
     };
 
-    let inventory = { ...INITIAL_INV };
-    const toastEl = document.getElementById("toast");
-    function showToast(msg, isError = false) {
-      toastEl.textContent = msg; toastEl.className = isError ? "toast err" : "toast"; toastEl.style.display = "block";
-      setTimeout(() => { toastEl.style.display = "none"; }, 3500);
+    const STAND_COSTS = {
+      "1s_60": 18550,
+      "1s_75": 19270,
+      "1s_100": 28600,
+      "2s_60": 26060,
+      "2s_70": 27560,
+      "2s_100": 38510
+    };
+
+    const MATERIALS = [
+      {
+        key: "woodCm",
+        name: "🪵 الخشب",
+        unitLabel: "سم",
+        perStand: 580,
+        lowThreshold: 1200,
+        buyLabel: "شراء 10 قطع (4000 سم) بـ 80,000 د.ع",
+        buyAmount: 4000,
+        buyCost: 80000
+      },
+      {
+        key: "damlookMl",
+        name: "🎨 الدملوك",
+        unitLabel: "مل",
+        perStand: 667,
+        lowThreshold: 1500,
+        buyLabel: "شراء دبة 4.5 لتر (4500 مل) بـ 13,500 د.ع",
+        buyAmount: 4500,
+        buyCost: 13500
+      },
+      {
+        key: "sealerMl",
+        name: "🧴 السيلر",
+        unitLabel: "مل",
+        perStand: 750,
+        lowThreshold: 1500,
+        buyLabel: "شراء دبة 4.5 لتر (4500 مل) بـ 5,500 د.ع",
+        buyAmount: 4500,
+        buyCost: 5500
+      },
+      {
+        key: "glovesPairs",
+        name: "🧤 الكفوف (بالباكيت)",
+        isGloves: true,
+        perStand: 6,
+        lowThreshold: 12,
+        buyLabel: "شراء 1 باكيت (80 فردة) بـ 6,000 د.ع",
+        buyAmount: 80,
+        buyCost: 6000
+      },
+      {
+        key: "sandpaperPcs",
+        name: "📄 كاغد جام",
+        unitLabel: "قطعة",
+        perStand: 3,
+        lowThreshold: 6,
+        buyLabel: "شراء 20 قطعة بـ 5,000 د.ع",
+        buyAmount: 20,
+        buyCost: 5000
+      },
+      {
+        key: "thinnerUnits",
+        name: "🧪 ثنر",
+        unitLabel: "وحدة",
+        perStand: 1,
+        lowThreshold: 3,
+        buyLabel: "شراء بطل (11 وحدة) بـ 5,500 د.ع",
+        buyAmount: 11,
+        buyCost: 5500
+      },
+      {
+        key: "screwsUnits",
+        name: "🔩 براغي",
+        unitLabel: "وحدة",
+        perStand: 1,
+        lowThreshold: 3,
+        buyLabel: "شراء علبة (10 وحدات) بـ 3,500 د.ع",
+        buyAmount: 10,
+        buyCost: 3500
+      },
+      {
+        key: "nylonUnits",
+        name: "📦 نايلون تغليف",
+        unitLabel: "وحدة",
+        perStand: 1,
+        lowThreshold: 3,
+        buyLabel: "شراء رول (10 وحدات) بـ 5,000 د.ع",
+        buyAmount: 10,
+        buyCost: 5000
+      }
+    ];
+
+    let currentInv = { ...INITIAL_INV };
+
+    function fmtIQD(n) {
+      return Number(n || 0).toLocaleString("en-US") + " د.ع";
     }
 
-    getDoc(invDocRef).then((snap) => { if (!snap.exists()) setDoc(invDocRef, INITIAL_INV); });
-    onSnapshot(invDocRef, (snap) => { if (snap.exists()) inventory = { ...INITIAL_INV, ...snap.data() }; renderInventory(); });
-
-    function getSubText(k, val, meta) {
-      if (k === "woodCm") return `يعادل ${(val / 400).toFixed(2)} خشبة`;
-      if (k === "damlookMl" || k === "sealerMl") return `يعادل ${(val / 1000).toFixed(2)} لتر`;
-      if (k === "glovesPairs") return `المتبقي ${Math.round(val)} فردة (يكفي ${Math.floor(val / 6)} ستاند)`;
-      if (k === "sandpaperPcs") return `يكفي ${Math.floor(val / 3)} ستاند`;
-      return val < meta.minWarn ? "رصيد منخفض!" : "متوفر في الورشة";
+    function normalizeDigits(str) {
+      return String(str || "")
+        .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
     }
 
-    function renderInventory() {
-      const grid = document.getElementById("invGrid"); grid.innerHTML = "";
-      Object.keys(MAT_LABELS).forEach(k => {
-        const meta = MAT_LABELS[k], val = Number(inventory[k] || 0), isLow = val < meta.minWarn;
-        const displayVal = k === "glovesPairs" ? (val / 80).toFixed(2).replace(/\.00$/, "") : Math.round(val).toLocaleString("en-US");
-        const inputVal = k === "glovesPairs" ? Number((val / 80).toFixed(2)) : val;
-        const card = document.createElement("div"); card.className = "inv-card" + (isLow ? " low" : "");
-        card.innerHTML = `<div class="inv-title">${meta.title}</div><div class="inv-current">${displayVal} ${meta.unit}</div><div class="inv-sub">${getSubText(k, val, meta)}</div><div class="edit-row"><input type="number" step="any" class="val-input" value="${inputVal}" /><button class="btn-save" type="button">حفظ التعديل</button></div>`;
-        card.querySelector(".btn-save").onclick = async () => {
-          const entered = Number(card.querySelector(".val-input").value);
-          if (isNaN(entered) || entered < 0) return showToast("أدخل رقماً صحيحاً", true);
-          await setDoc(invDocRef, { ...inventory, [k]: k === "glovesPairs" ? Math.round(entered * 80) : entered });
-          showToast(`تم حفظ ${meta.title}: ${entered} ${meta.unit}`);
-        };
-        grid.appendChild(card);
+    function toMillis(ts) {
+      if (!ts) return 0;
+      if (typeof ts.toDate === "function") return ts.toDate().getTime();
+      if (typeof ts === "number") return ts;
+      const parsed = Date.parse(ts);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function fmtDate(ts) {
+      const ms = toMillis(ts);
+      if (!ms) return "—";
+      try {
+        return new Date(ms).toLocaleString("ar-IQ", {
+          year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
+        });
+      } catch {
+        return new Date(ms).toLocaleString();
+      }
+    }
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function resolveStandCost(b) {
+      if (b.standKey && STAND_COSTS[b.standKey]) return STAND_COSTS[b.standKey];
+      const shelvesStr = String(b.shelves || "");
+      const isTwo = shelvesStr.includes("رفين") || shelvesStr.includes("2");
+      const w = parseInt(normalizeDigits(b.widthCm), 10) || 0;
+      const l = parseInt(normalizeDigits(b.lengthCm), 10) || 0;
+      let size = 60;
+      if (w > 0 && w < 130) size = w;
+      else if (l > 0 && l < 130) size = l;
+
+      if (isTwo) {
+        if (size >= 90) return STAND_COSTS["2s_100"];
+        if (size >= 68) return STAND_COSTS["2s_70"];
+        return STAND_COSTS["2s_60"];
+      } else {
+        if (size >= 90) return STAND_COSTS["1s_100"];
+        if (size >= 70) return STAND_COSTS["1s_75"];
+        return STAND_COSTS["1s_60"];
+      }
+    }
+
+    async function loadAll() {
+      try {
+        const [invSnap, bookingsSnap, purchasesSnap, accSnap, capAddSnap] = await Promise.all([
+          getDoc(doc(db, "workshop", "inventory_qty")),
+          getDocs(collection(db, "bookings")),
+          getDocs(collection(db, "purchase_logs")),
+          getDoc(doc(db, "workshop", "accounting")),
+          getDocs(collection(db, "capital_additions"))
+        ]);
+
+        currentInv = invSnap.exists() ? { ...INITIAL_INV, ...invSnap.data() } : { ...INITIAL_INV };
+
+        const resetMs = accSnap.exists() ? toMillis(accSnap.data().resetAt) : 0;
+
+        let totalMatCost = 0;
+        bookingsSnap.forEach(s => {
+          const d = s.data();
+          if (d.status === "done") {
+            const ms = toMillis(d.doneAt || d.updatedAt || d.createdAt);
+            if (!resetMs || ms >= resetMs) {
+              totalMatCost += resolveStandCost(d);
+            }
+          }
+        });
+
+        let totalSpent = 0;
+        purchasesSnap.forEach(s => {
+          const d = s.data();
+          const ms = toMillis(d.createdAt || d.date);
+          if (!resetMs || ms >= resetMs) {
+            totalSpent += Number(d.cost || d.totalCost || d.amount || d.price || 0);
+          }
+        });
+
+        const additions = [];
+        let additionsTotal = 0;
+        capAddSnap.forEach(s => {
+          const d = s.data();
+          const ms = toMillis(d.createdAt);
+          if (!resetMs || ms >= resetMs) {
+            const amt = Number(d.amount || 0);
+            additionsTotal += amt;
+            additions.push({ id: s.id, ...d });
+          }
+        });
+        additions.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+
+        const capBalance = totalMatCost + additionsTotal - totalSpent;
+        const capBox = document.getElementById("capitalBox");
+        capBox.classList.toggle("negative", capBalance < 0);
+        document.getElementById("capBalanceVal").textContent = fmtIQD(capBalance);
+        document.getElementById("capBreakdown").textContent =
+          `كلف الستاندات (${fmtIQD(totalMatCost)}) + إضافات خارجية (${fmtIQD(additionsTotal)}) − المصروفات (${fmtIQD(totalSpent)})`;
+
+        const capList = document.getElementById("capAdditionsList");
+        capList.innerHTML = additions.map(a => `
+          <div class="cap-item">
+            <span>➕ <strong>${fmtIQD(a.amount)}</strong> — ${esc(a.note || "إضافة خارجية")} <small style="color:#64748b;">(${fmtDate(a.createdAt)})</small></span>
+            <button class="btn-del-sm" data-cap-id="${esc(a.id)}">🗑️ حذف</button>
+          </div>
+        `).join("");
+
+        capList.querySelectorAll("[data-cap-id]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            if (!confirm("هل تريد حذف هذه الإضافة من رأس المال؟")) return;
+            btn.disabled = true;
+            await deleteDoc(doc(db, "capital_additions", btn.dataset.capId));
+            await loadAll();
+          });
+        });
+
+        renderMaterials();
+        document.getElementById("loadingBox").style.display = "none";
+        document.getElementById("mainContent").style.display = "block";
+      } catch (err) {
+        console.error(err);
+        document.getElementById("loadingBox").textContent = "حدث خطأ: " + err.message;
+      }
+    }
+
+    function renderMaterials() {
+      const grid = document.getElementById("materialsGrid");
+      grid.innerHTML = MATERIALS.map(m => {
+        const rawVal = Number(currentInv[m.key] || 0);
+        const standsCount = Math.floor(rawVal / m.perStand);
+        const isLow = rawVal < m.lowThreshold;
+
+        let qtyDisplay = `${rawVal.toLocaleString("en-US")} ${m.unitLabel || ""}`;
+        let subDisplay = `يكفي ${standsCount} ستاند`;
+        let inputVal = rawVal;
+
+        if (m.isGloves) {
+          const packets = (rawVal / 80).toFixed(2).replace(/\.00$/, "");
+          qtyDisplay = `${packets} باكيت`;
+          subDisplay = `المتبقي ${rawVal} فردة (يكفي ${standsCount} ستاند)`;
+          inputVal = "";
+        }
+
+        return `
+          <div class="mat-card ${isLow ? "low" : ""}">
+            <div class="mat-name">${m.name}</div>
+            <div class="mat-qty">${qtyDisplay}</div>
+            <div class="mat-sub">${subDisplay}</div>
+            <div class="row-edit">
+              <input
+                type="number"
+                step="any"
+                min="0"
+                id="inp_${m.key}"
+                value="${inputVal}"
+                placeholder="${m.isGloves ? "اكتب عدد الباكيتات..." : "الكمية"}"
+              />
+              <button class="btn btn-green" data-save="${m.key}">حفظ التعديل</button>
+            </div>
+            <button class="btn btn-amber" data-buy="${m.key}">🛒 ${m.buyLabel}</button>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-save]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const key = btn.dataset.save;
+          const m = MATERIALS.find(x => x.key === key);
+          const inp = document.getElementById("inp_" + key);
+          const num = parseFloat(normalizeDigits(inp.value));
+          if (!Number.isFinite(num) || num < 0) return alert("يرجى إدخال رقم صحيح");
+
+          const newVal = m.isGloves ? Math.round(num * 80) : Math.round(num * 100) / 100;
+          btn.disabled = true;
+          await setDoc(doc(db, "workshop", "inventory_qty"), { [key]: newVal }, { merge: true });
+          await loadAll();
+        });
+      });
+
+      grid.querySelectorAll("[data-buy]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const key = btn.dataset.buy;
+          const m = MATERIALS.find(x => x.key === key);
+          if (!confirm(`تأكيد ${m.buyLabel}؟ سيتم إضافة الكمية للمخزن وخصم المبلغ من رأس المال.`)) return;
+
+          btn.disabled = true;
+          const newVal = Number(currentInv[key] || 0) + m.buyAmount;
+          await Promise.all([
+            setDoc(doc(db, "workshop", "inventory_qty"), { [key]: newVal }, { merge: true }),
+            addDoc(collection(db, "purchase_logs"), {
+              materialKey: key,
+              label: m.name,
+              qtyText: m.isGloves ? "1 باكيت (80 فردة)" : `${m.buyAmount} ${m.unitLabel || ""}`,
+              cost: m.buyCost,
+              isExtra: false,
+              createdAt: serverTimestamp()
+            })
+          ]);
+          await loadAll();
+        });
       });
     }
 
-    async function addPurchase(matKey, qty, cost, label) {
-      await setDoc(invDocRef, { ...inventory, [matKey]: Number(inventory[matKey] || 0) + Number(qty) });
-      await addDoc(purchaseLogsRef, { matKey, qty: Number(qty), cost: Number(cost), title: label, isExtra: false, createdAt: serverTimestamp() });
-      showToast(`تمت إضافة ${label} للمخزن!`);
-    }
+    document.getElementById("capAddBtn").addEventListener("click", async () => {
+      const amtEl = document.getElementById("capAddAmount");
+      const noteEl = document.getElementById("capAddNote");
+      const amt = Math.round(Number(normalizeDigits(amtEl.value)) || 0);
+      if (amt <= 0) return alert("يرجى إدخال مبلغ صحيح أكبر من 0");
 
-    document.querySelectorAll(".btn-buy").forEach(btn => {
-      btn.onclick = () => addPurchase(btn.dataset.mat, Number(btn.dataset.qty), Number(btn.dataset.cost), btn.textContent.replace("+ ", ""));
+      const btn = document.getElementById("capAddBtn");
+      btn.disabled = true;
+      try {
+        await addDoc(collection(db, "capital_additions"), {
+          amount: amt,
+          note: noteEl.value.trim() || "مبلغ خارجي مضاف لرأس المال",
+          createdAt: serverTimestamp()
+        });
+        amtEl.value = "";
+        noteEl.value = "";
+        await loadAll();
+      } catch (err) {
+        alert("تعذرت الإضافة: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
     });
 
-    document.getElementById("manualAddBtn").onclick = async () => {
-      const mat = document.getElementById("manualMat").value, enteredQty = Number(document.getElementById("manualQty").value), cost = Number(document.getElementById("manualCost").value);
-      if (!enteredQty || enteredQty <= 0) return showToast("أدخل الكمية بشكل صحيح", true);
-      const actualQty = mat === "glovesPairs" ? Math.round(enteredQty * 80) : enteredQty;
-      const label = mat === "glovesPairs" ? `🧤 الكفوف (${enteredQty} باكيت = ${actualQty} فردة)` : `${MAT_LABELS[mat].title} (${enteredQty} ${MAT_LABELS[mat].unit})`;
-      await addPurchase(mat, actualQty, cost || 0, label);
-      document.getElementById("manualQty").value = ""; document.getElementById("manualCost").value = "";
-    };
+    document.getElementById("extraAddBtn").addEventListener("click", async () => {
+      const nameEl = document.getElementById("extraName");
+      const costEl = document.getElementById("extraCost");
+      const name = nameEl.value.trim();
+      const cost = Math.round(Number(normalizeDigits(costEl.value)) || 0);
+      if (!name || cost <= 0) return alert("يرجى كتابة اسم المادة والمبلغ");
 
-    document.getElementById("extraAddBtn").onclick = async () => {
-      const title = document.getElementById("extraTitle").value.trim(), cost = Number(document.getElementById("extraCost").value);
-      if (!title || !cost || cost <= 0) return showToast("أدخل اسم الشغلة والمبلغ", true);
-      await addDoc(purchaseLogsRef, { title: `نثريات: ${title}`, cost, isExtra: true, createdAt: serverTimestamp() });
-      document.getElementById("extraTitle").value = ""; document.getElementById("extraCost").value = "";
-      showToast("تم تسجيل المصروف الإضافي وخصمه من صافي الربح!");
-    };
+      const btn = document.getElementById("extraAddBtn");
+      btn.disabled = true;
+      try {
+        await addDoc(collection(db, "purchase_logs"), {
+          label: name,
+          cost,
+          isExtra: true,
+          createdAt: serverTimestamp()
+        });
+        nameEl.value = "";
+        costEl.value = "";
+        await loadAll();
+      } catch (err) {
+        alert("تعذر التسجيل: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
-    document.getElementById("resetDefaultBtn").onclick = async () => {
-      if (confirm("هل تريد تصفير المخزن بالكامل (جعل جميع المواد 0)؟")) { await setDoc(invDocRef, INITIAL_INV); showToast("تم تصفير المخزن بنجاح"); }
-    };
+    document.getElementById("resetInvBtn").addEventListener("click", async () => {
+      if (!confirm("هل أنت متأكد من تصفير جميع كميات المخزن إلى 0؟")) return;
+      const btn = document.getElementById("resetInvBtn");
+      btn.disabled = true;
+      await setDoc(doc(db, "workshop", "inventory_qty"), INITIAL_INV, { merge: true });
+      btn.disabled = false;
+      await loadAll();
+    });
+
+    loadAll();
   </script>
 </body>
 </html>

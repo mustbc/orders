@@ -13,7 +13,7 @@
       color: #1f2937;
     }
     .container {
-      max-width: 960px;
+      max-width: 1020px;
       margin: 0 auto;
     }
     .nav {
@@ -62,6 +62,7 @@
     .card.capital { border-right-color: #0284c7; background: #f0f9ff; }
     .card.capital.negative { border-right-color: #dc2626; background: #fef2f2; }
     .card.sales { border-right-color: #2563eb; }
+    .card.delivery { border-right-color: #64748b; background: #f8fafc; }
     .card.cost-in { border-right-color: #0d9488; }
     .card.wholesale { border-right-color: #d97706; }
     .card.extra { border-right-color: #7c3aed; }
@@ -119,6 +120,22 @@
     .badge-done { background: #d1fae5; color: #065f46; }
     .badge-arch { background: #e5e7eb; color: #374151; }
 
+    .delivery-input {
+      width: 82px;
+      padding: 5px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      background: #f8fafc;
+    }
+    .delivery-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      background: #fff;
+    }
+
     .btn-del {
       background: #fee2e2;
       color: #b91c1c;
@@ -149,7 +166,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 13.5px;
-      min-width: 580px;
+      min-width: 720px;
     }
     th, td {
       padding: 10px 8px;
@@ -196,7 +213,7 @@
         <div class="card profit">
           <div class="card-title">💎 الربح الصافي (على صفحة)</div>
           <div class="card-value" id="pureProfitVal">0 د.ع</div>
-          <div class="card-sub">المبيعات − كلفة الستاندات فقط (لا يُخصم منه شيء)</div>
+          <div class="card-sub">سعر الستاند (بدون نقل) − كلفة الستاند فقط</div>
         </div>
 
         <div class="card capital" id="capitalCard">
@@ -206,9 +223,15 @@
         </div>
 
         <div class="card sales">
-          <div class="card-title">📈 إجمالي المبيعات المستحصلة</div>
-          <div class="card-value" id="totalSalesVal">0 د.ع</div>
+          <div class="card-title">📈 مبيعات الستاندات (بدون نقل)</div>
+          <div class="card-value" id="netSalesVal">0 د.ع</div>
           <div class="card-sub" id="salesCountSub">0 طلب منجز</div>
+        </div>
+
+        <div class="card delivery">
+          <div class="card-title">🚚 إجمالي أجور النقل (التوصيل)</div>
+          <div class="card-value" id="totalDeliveryVal">0 د.ع</div>
+          <div class="card-sub" id="grossSalesSub">مفصولة عن حسابات الورشة</div>
         </div>
 
         <div class="card cost-in">
@@ -240,7 +263,9 @@
               <tr>
                 <th>الزبون</th>
                 <th>الموديل</th>
-                <th>سعر البيع</th>
+                <th>السعر مع التوصيل</th>
+                <th>أجور النقل</th>
+                <th>سعر الستاند (صافي)</th>
                 <th>الكلفة (لرأس المال)</th>
                 <th>الربح الصافي</th>
                 <th>تاريخ الإنجاز / الطلب</th>
@@ -276,7 +301,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, deleteDoc, updateDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -290,6 +315,8 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+
+    const DEFAULT_DELIVERY = 5000;
 
     const STANDS = {
       "1s_60":  { label: "رف واحد — 60 سم",  sell: 50000, matCost: 18550 },
@@ -377,6 +404,18 @@
         .replace(/"/g, "&quot;");
     }
 
+    async function updateDeliveryFee(bookingId, inputEl) {
+      const val = Math.max(0, Math.round(Number(normalizeDigits(inputEl.value)) || 0));
+      inputEl.disabled = true;
+      try {
+        await updateDoc(doc(db, "bookings", bookingId), { deliveryFee: val });
+        await loadData();
+      } catch (err) {
+        alert("تعذر حفظ أجور النقل: " + err.message);
+        inputEl.disabled = false;
+      }
+    }
+
     async function deletePurchase(id, btn) {
       if (!confirm("هل تريد حذف هذا السجل من المشتريات؟")) return;
       btn.disabled = true;
@@ -440,18 +479,27 @@
         document.getElementById("clearAllPurchasesBtn").style.display =
           purchases.length ? "inline-block" : "none";
 
-        let totalSales = 0;
+        let grossSales = 0;
+        let totalDelivery = 0;
+        let netSales = 0;
         let totalMatCost = 0;
         let pureProfit = 0;
 
         const salesRows = doneBookings.map(b => {
           const stand = resolveStand(b);
           const customPrice = parsePrice(b.price);
-          const sellPrice = customPrice > 0 ? customPrice : stand.sell;
-          const matCost = stand.matCost;
-          const profit = sellPrice - matCost;
+          const totalWithDelivery = customPrice > 0 ? customPrice : stand.sell;
+          const deliveryFee = (b.deliveryFee !== undefined && b.deliveryFee !== null)
+            ? Number(b.deliveryFee)
+            : DEFAULT_DELIVERY;
 
-          totalSales += sellPrice;
+          const standSellNet = Math.max(0, totalWithDelivery - deliveryFee);
+          const matCost = stand.matCost;
+          const profit = standSellNet - matCost;
+
+          grossSales += totalWithDelivery;
+          totalDelivery += deliveryFee;
+          netSales += standSellNet;
           totalMatCost += matCost;
           pureProfit += profit;
 
@@ -462,7 +510,19 @@
             <tr>
               <td>${esc(b.name || "بدون اسم")} ${archBadge}</td>
               <td>${esc(stand.label)}${b.color ? " (" + esc(b.color) + ")" : ""}</td>
-              <td>${fmtIQD(sellPrice)}</td>
+              <td>${fmtIQD(totalWithDelivery)}</td>
+              <td>
+                <input
+                  type="number"
+                  class="delivery-input"
+                  min="0"
+                  step="500"
+                  value="${deliveryFee}"
+                  data-id="${esc(b.id)}"
+                  title="عدّل أجور النقل واضغط خارج الخانة للحفظ"
+                />
+              </td>
+              <td><strong>${fmtIQD(standSellNet)}</strong></td>
               <td>${fmtIQD(matCost)}</td>
               <td class="${profit >= 0 ? "num-pos" : "num-neg"}">${fmtIQD(profit)}</td>
               <td>${fmtDate(dateVal)}</td>
@@ -507,14 +567,23 @@
         document.getElementById("capitalSub").textContent =
           `كلف داخلة (${fmtIQD(totalMatCost)}) − مصروفات (${fmtIQD(totalSpent)})`;
 
-        document.getElementById("totalSalesVal").textContent = fmtIQD(totalSales);
+        document.getElementById("netSalesVal").textContent = fmtIQD(netSales);
         document.getElementById("salesCountSub").textContent = `${doneBookings.length} طلب منجز (نشط + مؤرشف)`;
+
+        document.getElementById("totalDeliveryVal").textContent = fmtIQD(totalDelivery);
+        document.getElementById("grossSalesSub").textContent = `الإجمالي الكلي بالوصلات: ${fmtIQD(grossSales)}`;
+
         document.getElementById("totalMatCostVal").textContent = fmtIQD(totalMatCost);
         document.getElementById("wholesaleVal").textContent = fmtIQD(wholesaleTotal);
         document.getElementById("extraVal").textContent = fmtIQD(extraTotal);
 
-        document.getElementById("salesTbody").innerHTML =
-          salesRows.length ? salesRows.join("") : `<tr><td colspan="6" class="empty">لا توجد مبيعات منجزة بعد.</td></tr>`;
+        const salesTbody = document.getElementById("salesTbody");
+        salesTbody.innerHTML =
+          salesRows.length ? salesRows.join("") : `<tr><td colspan="8" class="empty">لا توجد مبيعات منجزة بعد.</td></tr>`;
+
+        salesTbody.querySelectorAll(".delivery-input").forEach(input => {
+          input.addEventListener("change", () => updateDeliveryFee(input.dataset.id, input));
+        });
 
         const purchasesTbody = document.getElementById("purchasesTbody");
         purchasesTbody.innerHTML =

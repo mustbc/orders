@@ -231,7 +231,7 @@
         <div class="card delivery">
           <div class="card-title">🚚 إجمالي أجور النقل (التوصيل)</div>
           <div class="card-value" id="totalDeliveryVal">0 د.ع</div>
-          <div class="card-sub" id="grossSalesSub">مفصولة عن حسابات الورشة</div>
+          <div class="card-sub" id="grossSalesSub">بغداد 5,000 | المحافظات 6,000</div>
         </div>
 
         <div class="card cost-in">
@@ -316,8 +316,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    const DEFAULT_DELIVERY = 5000;
-
     const STANDS = {
       "1s_60":  { label: "رف واحد — 60 سم",  sell: 50000, matCost: 18550 },
       "1s_75":  { label: "رف واحد — 75 سم",  sell: 60000, matCost: 19270 },
@@ -348,6 +346,13 @@
       const num = parseFloat(match[0].replace(",", "."));
       if (!Number.isFinite(num) || num <= 0) return 0;
       return num < 1000 ? Math.round(num * 1000) : Math.round(num);
+    }
+
+    function getFixedDelivery(b) {
+      const addr = String(b.address || "").trim().toLowerCase();
+      if (!addr) return 5000;
+      if (addr.includes("بغداد") || addr.includes("baghdad")) return 5000;
+      return 6000;
     }
 
     function resolveStand(b) {
@@ -491,7 +496,7 @@
           const totalWithDelivery = customPrice > 0 ? customPrice : stand.sell;
           const deliveryFee = (b.deliveryFee !== undefined && b.deliveryFee !== null)
             ? Number(b.deliveryFee)
-            : DEFAULT_DELIVERY;
+            : getFixedDelivery(b);
 
           const standSellNet = Math.max(0, totalWithDelivery - deliveryFee);
           const matCost = stand.matCost;
@@ -519,7 +524,7 @@
                   step="500"
                   value="${deliveryFee}"
                   data-id="${esc(b.id)}"
-                  title="عدّل أجور النقل واضغط خارج الخانة للحفظ"
+                  title="بغداد 5000 | المحافظات 6000 (يمكن التعديل يدوياً)"
                 />
               </td>
               <td><strong>${fmtIQD(standSellNet)}</strong></td>

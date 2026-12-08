@@ -169,7 +169,7 @@
       </div>
       <div>
         <label for="deliveryDate">تاريخ التسليم</label>
-        <input type="text" id="deliveryDate" placeholder="موعد التسليم..." />
+        <input type="text" id="deliveryDate" placeholder="مثال: 3 ايام" />
       </div>
       <div class="field-full">
         <label for="notes">📝 ملاحظات إضافية (تومض عند الكتابة للتنبيه)</label>
@@ -287,6 +287,10 @@
     }
     notesEl.addEventListener("input", updateNotesBlink);
 
+    function toEnglishDigits(str) {
+      return str.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    }
+
     function normalizeSource(src) {
       const s = String(src || "").trim().toLowerCase();
       if (s.includes("واتس") || s.includes("whatsapp") || s === "wa") return "واتساب";
@@ -335,10 +339,6 @@
       else sourceEl.classList.remove("filled");
     }
     sourceEl.addEventListener("change", updateSourceLogo);
-
-    function toEnglishDigits(str) {
-      return str.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
-    }
 
     function showToast(msg, isError = false) {
       toastEl.textContent = msg; toastEl.className = isError ? "toast err" : "toast"; toastEl.style.display = "block";
@@ -427,10 +427,12 @@
       if (/رفين|2\s*رف|طابقين/i.test(working)) shelves = "رفين";
       else if (/رف\s*واحد|ابو\s*الرف|1\s*رف/i.test(working)) shelves = "رف واحد";
       let deliveryDate = "";
+      const daysMatch = working.match(/(?:بعد|خلال)?\s*(\d{1,2})\s*(?:يوم|ايام|أيام)|يومين/);
       const labeledDate = working.match(/(?:تاريخ\s*التسليم|موعد\s*التسليم|التسليم|التوصيل|تاريخ)\s*[:\-]?\s*(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?|بعد\s*باجر|باجر|غدا|غداً|اليوم|السبت|الأحد|الاحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)/i);
       const plainDate = working.match(/\b(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)\b/);
       const relativeDay = working.match(/(?:بعد\s*باجر|باجر|غدا|غداً|اليوم|السبت|الأحد|الاحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)/);
-      if (labeledDate) { deliveryDate = labeledDate[1].trim(); working = working.replace(labeledDate[0], " "); }
+      if (daysMatch) { deliveryDate = daysMatch[0].trim(); working = working.replace(daysMatch[0], " "); }
+      else if (labeledDate) { deliveryDate = labeledDate[1].trim(); working = working.replace(labeledDate[0], " "); }
       else if (plainDate) { deliveryDate = plainDate[1].trim(); working = working.replace(plainDate[0], " "); }
       else if (relativeDay) { deliveryDate = relativeDay[0].trim(); working = working.replace(relativeDay[0], " "); }
       let price = "";

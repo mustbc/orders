@@ -33,6 +33,55 @@
     .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 14px; font-size: 13px; color: #334155; margin-bottom: 12px; }
     .info-item b { color: #0f172a; }
     .shelves-select { padding: 3px 6px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 700; background: #f8fafc; }
+
+    @keyframes noteBlink {
+      0%, 100% {
+        background-color: #fef3c7;
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+      }
+      50% {
+        background-color: #fee2e2;
+        border-color: #ef4444;
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+      }
+    }
+    .notes-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+    }
+    .notes-box.has-note {
+      animation: noteBlink 1.3s infinite ease-in-out;
+    }
+    .notes-box label {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #334155;
+      white-space: nowrap;
+      margin: 0;
+    }
+    .notes-box.has-note label {
+      color: #991b1b;
+    }
+    .notes-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      outline: none;
+    }
+    .notes-box.has-note .notes-input {
+      color: #7c2d12;
+    }
+
     .img-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; }
     .img-area img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
     .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -105,6 +154,14 @@
       { id: "2s_70", width: 70, shelves: "رفين", woodCm: 868, damlookMl: 1000, sealerMl: 1310, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5 },
       { id: "2s_100", width: 100, shelves: "رفين", woodCm: 1253, damlookMl: 1333, sealerMl: 1875, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 3, nylonUnits: 2 }
     ];
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function normalizeSource(src) {
       const s = String(src || "").trim().toLowerCase();
@@ -292,12 +349,13 @@
       cardsList.innerHTML = "";
       filtered.forEach(item => {
         const normSource = normalizeSource(item.source);
+        const noteText = (item.notes || "").trim();
         const card = document.createElement("div"); card.className = "card" + (item.status === "done" ? " done" : "");
         card.innerHTML = `
           <div class="card-top">
             <div class="name-row">
               ${getSourceLogoSvg(normSource)}
-              <div class="cust-name">${item.customerName || "زبون"}</div>
+              <div class="cust-name">${esc(item.customerName || "زبون")}</div>
               <select class="source-select" title="مصدر الزبون">
                 <option value="" ${normSource === "" ? "selected" : ""}>التطبيق...</option>
                 <option value="انستا" ${normSource === "انستا" ? "selected" : ""}>إنستغرام</option>
@@ -308,18 +366,22 @@
             <span class="status-badge">${item.status === "done" ? "تم الإنجاز" : "تحت العمل"}</span>
           </div>
           <div class="info-grid">
-            <div class="info-item"><b>الهاتف:</b> ${item.phone || "—"}</div>
+            <div class="info-item"><b>الهاتف:</b> ${esc(item.phone || "—")}</div>
             <div class="info-item"><b>الرفوف:</b>
               <select class="shelves-select">
                 <option value="رف واحد" ${item.shelves === "رف واحد" ? "selected" : ""}>رف واحد</option>
                 <option value="رفين" ${item.shelves === "رفين" ? "selected" : ""}>رفين</option>
               </select>
             </div>
-            <div class="info-item"><b>القياس:</b> ${formatDimensions(item)}</div>
-            <div class="info-item"><b>اللون:</b> ${item.color || "—"}</div>
-            <div class="info-item"><b>السعر مع التوصيل:</b> ${item.price || "—"}</div>
-            <div class="info-item"><b>تاريخ التسليم:</b> ${item.deliveryDate || "—"}</div>
-            <div class="info-item"><b>العنوان:</b> ${item.address || "—"}</div>
+            <div class="info-item"><b>القياس:</b> ${esc(formatDimensions(item))}</div>
+            <div class="info-item"><b>اللون:</b> ${esc(item.color || "—")}</div>
+            <div class="info-item"><b>السعر مع التوصيل:</b> ${esc(item.price || "—")}</div>
+            <div class="info-item"><b>تاريخ التسليم:</b> ${esc(item.deliveryDate || "—")}</div>
+            <div class="info-item"><b>العنوان:</b> ${esc(item.address || "—")}</div>
+          </div>
+          <div class="notes-box ${noteText ? "has-note" : ""}">
+            <label>📝 ملاحظة:</label>
+            <input type="text" class="notes-input" value="${esc(noteText)}" placeholder="أضف ملاحظة ثابتة هنا..." />
           </div>`;
 
         card.querySelector(".source-select").onchange = (e) => {
@@ -327,6 +389,21 @@
         };
 
         card.querySelector(".shelves-select").onchange = (e) => { updateDoc(doc(db, "bookings", item.id), { shelves: e.target.value }); };
+
+        const notesBox = card.querySelector(".notes-box");
+        const notesInput = card.querySelector(".notes-input");
+        notesInput.addEventListener("input", () => {
+          if (notesInput.value.trim()) notesBox.classList.add("has-note");
+          else notesBox.classList.remove("has-note");
+        });
+        notesInput.addEventListener("change", async () => {
+          try {
+            await updateDoc(doc(db, "bookings", item.id), { notes: notesInput.value.trim() });
+            showToast("تم حفظ الملاحظة!");
+          } catch {
+            showToast("تعذر حفظ الملاحظة", true);
+          }
+        });
 
         const imgArea = document.createElement("div"); imgArea.className = "img-area";
         if (item.image) {

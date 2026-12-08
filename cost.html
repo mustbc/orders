@@ -188,7 +188,8 @@
         : (createdAt ? new Date(createdAt) : new Date());
       const shipDate = new Date(base.getTime());
       shipDate.setDate(shipDate.getDate() + (days - 1));
-      return `يوم ${shipDate.getDate()} يطلع`;
+      const weekdays = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+      return `يطلع يوم ${shipDate.getDate()} ${weekdays[shipDate.getDay()]}`;
     }
 
     function normalizeSource(src) {

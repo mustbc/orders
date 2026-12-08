@@ -123,12 +123,34 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
-      background: rgba(255,255,255,0.9);
-      padding: 7px 10px;
+      background: rgba(255,255,255,0.92);
+      padding: 8px 10px;
       border-radius: 8px;
       font-size: 13px;
     }
+    .cap-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .cap-edit-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      width: 100%;
+      align-items: center;
+    }
+    .cap-edit-row input {
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .cap-edit-row input[type="number"] { width: 120px; }
+    .cap-edit-row input[type="text"] { flex: 1; min-width: 140px; }
 
     .section {
       background: #fff;
@@ -201,11 +223,41 @@
     .btn-amber { background: #d97706; color: #fff; width: 100%; }
     .btn-purple { background: #7c3aed; color: #fff; }
     .btn-red { background: #dc2626; color: #fff; }
+    .btn-edit-sm {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
     .btn-del-sm {
       background: #fee2e2;
       color: #b91c1c;
       border: 1px solid #fecaca;
       padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-save-sm {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-cancel-sm {
+      background: #e5e7eb;
+      color: #374151;
+      border: none;
+      padding: 5px 10px;
       border-radius: 6px;
       font-size: 12px;
       font-weight: 700;
@@ -252,7 +304,6 @@
     <div id="loadingBox" class="loading">جاري تحميل بيانات المخزن...</div>
 
     <div id="mainContent" style="display:none;">
-      <!-- صندوق رأس المال -->
       <div class="capital-box" id="capitalBox">
         <div class="cap-top">
           <div class="cap-title">🏦 صندوق رأس المال المتاح بالمخزن</div>
@@ -269,13 +320,11 @@
         <div class="cap-list" id="capAdditionsList"></div>
       </div>
 
-      <!-- المواد الأساسية -->
       <div class="section">
         <h2>🪵 المواد الأساسية بالمخزن</h2>
         <div class="grid" id="materialsGrid"></div>
       </div>
 
-      <!-- النثرية والمشتريات الإضافية -->
       <div class="section">
         <h2>🧰 مشتريات إضافية للورشة (نثرية)</h2>
         <div class="extra-form">
@@ -290,7 +339,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, deleteDoc, serverTimestamp
+      getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -410,6 +459,8 @@
     ];
 
     let currentInv = { ...INITIAL_INV };
+    let currentAdditions = [];
+    let editingCapId = null;
 
     function fmtIQD(n) {
       return Number(n || 0).toLocaleString("en-US") + " د.ع";
@@ -470,6 +521,81 @@
       }
     }
 
+    function renderAdditionsList() {
+      const capList = document.getElementById("capAdditionsList");
+      capList.innerHTML = currentAdditions.map(a => {
+        if (editingCapId === a.id) {
+          return `
+            <div class="cap-item">
+              <div class="cap-edit-row">
+                <input type="number" min="1" step="500" id="editAmt_${esc(a.id)}" value="${Number(a.amount || 0)}" placeholder="المبلغ" />
+                <input type="text" id="editNote_${esc(a.id)}" value="${esc(a.note || "")}" placeholder="الملاحظة" />
+                <button class="btn-save-sm" data-save-cap="${esc(a.id)}">💾 حفظ</button>
+                <button class="btn-cancel-sm" data-cancel-cap="1">إلغاء</button>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="cap-item">
+            <span>➕ <strong>${fmtIQD(a.amount)}</strong> — ${esc(a.note || "إضافة خارجية")} <small style="color:#64748b;">(${fmtDate(a.createdAt)})</small></span>
+            <div class="cap-actions">
+              <button class="btn-edit-sm" data-edit-cap="${esc(a.id)}">✏️ تعديل</button>
+              <button class="btn-del-sm" data-cap-id="${esc(a.id)}">🗑️ حذف</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      capList.querySelectorAll("[data-edit-cap]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          editingCapId = btn.dataset.editCap;
+          renderAdditionsList();
+        });
+      });
+
+      capList.querySelectorAll("[data-cancel-cap]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          editingCapId = null;
+          renderAdditionsList();
+        });
+      });
+
+      capList.querySelectorAll("[data-save-cap]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.saveCap;
+          const amtEl = document.getElementById("editAmt_" + id);
+          const noteEl = document.getElementById("editNote_" + id);
+          const newAmt = Math.round(Number(normalizeDigits(amtEl.value)) || 0);
+          if (newAmt <= 0) return alert("يرجى إدخال مبلغ صحيح أكبر من 0");
+
+          btn.disabled = true;
+          btn.textContent = "جاري الحفظ...";
+          try {
+            await updateDoc(doc(db, "capital_additions", id), {
+              amount: newAmt,
+              note: noteEl.value.trim() || "مبلغ خارجي مضاف لرأس المال"
+            });
+            editingCapId = null;
+            await loadAll();
+          } catch (err) {
+            alert("تعذر التعديل: " + err.message);
+            btn.disabled = false;
+            btn.textContent = "💾 حفظ";
+          }
+        });
+      });
+
+      capList.querySelectorAll("[data-cap-id]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("هل تريد حذف هذه الإضافة من رأس المال؟")) return;
+          btn.disabled = true;
+          await deleteDoc(doc(db, "capital_additions", btn.dataset.capId));
+          await loadAll();
+        });
+      });
+    }
+
     async function loadAll() {
       try {
         const [invSnap, bookingsSnap, purchasesSnap, accSnap, capAddSnap] = await Promise.all([
@@ -504,7 +630,7 @@
           }
         });
 
-        const additions = [];
+        currentAdditions = [];
         let additionsTotal = 0;
         capAddSnap.forEach(s => {
           const d = s.data();
@@ -512,10 +638,10 @@
           if (!resetMs || ms >= resetMs) {
             const amt = Number(d.amount || 0);
             additionsTotal += amt;
-            additions.push({ id: s.id, ...d });
+            currentAdditions.push({ id: s.id, ...d });
           }
         });
-        additions.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+        currentAdditions.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
 
         const capBalance = totalMatCost + additionsTotal - totalSpent;
         const capBox = document.getElementById("capitalBox");
@@ -524,23 +650,7 @@
         document.getElementById("capBreakdown").textContent =
           `كلف الستاندات (${fmtIQD(totalMatCost)}) + إضافات خارجية (${fmtIQD(additionsTotal)}) − المصروفات (${fmtIQD(totalSpent)})`;
 
-        const capList = document.getElementById("capAdditionsList");
-        capList.innerHTML = additions.map(a => `
-          <div class="cap-item">
-            <span>➕ <strong>${fmtIQD(a.amount)}</strong> — ${esc(a.note || "إضافة خارجية")} <small style="color:#64748b;">(${fmtDate(a.createdAt)})</small></span>
-            <button class="btn-del-sm" data-cap-id="${esc(a.id)}">🗑️ حذف</button>
-          </div>
-        `).join("");
-
-        capList.querySelectorAll("[data-cap-id]").forEach(btn => {
-          btn.addEventListener("click", async () => {
-            if (!confirm("هل تريد حذف هذه الإضافة من رأس المال؟")) return;
-            btn.disabled = true;
-            await deleteDoc(doc(db, "capital_additions", btn.dataset.capId));
-            await loadAll();
-          });
-        });
-
+        renderAdditionsList();
         renderMaterials();
         document.getElementById("loadingBox").style.display = "none";
         document.getElementById("mainContent").style.display = "block";

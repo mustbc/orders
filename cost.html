@@ -163,6 +163,34 @@
         .replace(/"/g, "&quot;");
     }
 
+    function toEnglishDigits(str) {
+      return String(str || "")
+        .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    }
+
+    function formatShipDay(deliveryDate, createdAt) {
+      const val = toEnglishDigits(deliveryDate).trim();
+      if (!val) return "—";
+      if (val.includes("يطلع")) return val;
+
+      let days = 0;
+      if (/يومين|يومان/.test(val)) days = 2;
+      else if (/اسبوع|أسبوع/.test(val)) days = 7;
+      else {
+        const m = val.match(/^(\d{1,2})\s*(?:يوم|ايام|أيام)?$|(?:بعد|خلال|مدة)?\s*(\d{1,2})\s*(?:يوم|ايام|أيام)/);
+        if (m) days = parseInt(m[1] || m[2], 10);
+      }
+      if (!days || days < 2 || days > 60) return deliveryDate;
+
+      const base = createdAt && typeof createdAt.toDate === "function"
+        ? createdAt.toDate()
+        : (createdAt ? new Date(createdAt) : new Date());
+      const shipDate = new Date(base.getTime());
+      shipDate.setDate(shipDate.getDate() + (days - 1));
+      return `يوم ${shipDate.getDate()} يطلع`;
+    }
+
     function normalizeSource(src) {
       const s = String(src || "").trim().toLowerCase();
       if (s.includes("واتس") || s.includes("whatsapp") || s === "wa") return "واتساب";
@@ -350,6 +378,7 @@
       filtered.forEach(item => {
         const normSource = normalizeSource(item.source);
         const noteText = (item.notes || "").trim();
+        const shipDisplay = formatShipDay(item.deliveryDate, item.createdAt);
         const card = document.createElement("div"); card.className = "card" + (item.status === "done" ? " done" : "");
         card.innerHTML = `
           <div class="card-top">
@@ -376,7 +405,7 @@
             <div class="info-item"><b>القياس:</b> ${esc(formatDimensions(item))}</div>
             <div class="info-item"><b>اللون:</b> ${esc(item.color || "—")}</div>
             <div class="info-item"><b>السعر مع التوصيل:</b> ${esc(item.price || "—")}</div>
-            <div class="info-item"><b>تاريخ التسليم:</b> ${esc(item.deliveryDate || "—")}</div>
+            <div class="info-item"><b>تاريخ التسليم:</b> ${esc(shipDisplay)}</div>
             <div class="info-item"><b>العنوان:</b> ${esc(item.address || "—")}</div>
           </div>
           <div class="notes-box ${noteText ? "has-note" : ""}">

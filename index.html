@@ -72,6 +72,8 @@
 
     .source-wrap { display: flex; align-items: center; gap: 8px; }
     .source-logo-preview { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex-shrink: 0; }
+    .btn-add-color { padding: 10px 12px; border-radius: 10px; background: #e2e8f0; color: #0f172a; font-size: 15px; line-height: 1; flex-shrink: 0; }
+    .btn-add-color:hover { background: #cbd5e1; }
     .actions-bottom { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
     .btn-save { flex: 1 1 100%; background: #7c3aed; color: #ffffff; font-size: 15px; padding: 14px; }
     .btn-copy { flex: 1; background: #0f172a; color: #ffffff; }
@@ -94,7 +96,7 @@
         <a href="cost.html" class="nav-link">الزبائن (<span id="countBadge">...</span>)</a>
       </div>
     </div>
-    <p class="subtitle">متصل بـ Firebase — يدعم عدد الرفوف والألوان الأربعة الثابتة</p>
+    <p class="subtitle">متصل بـ Firebase — يدعم عدد الرفوف والألوان المخصصة</p>
     <div id="stockAlert" class="stock-alert"></div>
 
     <label for="rawText">كلام الزبون (اختياري إذا رفعت صورة)</label>
@@ -155,13 +157,10 @@
       </div>
       <div>
         <label for="color">اللون</label>
-        <select id="color">
-          <option value="">اختر اللون...</option>
-          <option value="جوزي طوخ">جوزي طوخ</option>
-          <option value="508 فاتح">508 فاتح</option>
-          <option value="دملوك">دملوك</option>
-          <option value="بدون لون">بدون لون</option>
-        </select>
+        <div class="source-wrap">
+          <select id="color"></select>
+          <button type="button" id="addColorBtn" class="btn-add-color" title="إضافة لون جديد">+</button>
+        </div>
       </div>
       <div>
         <label for="price">السعر مع التوصيل</label>
@@ -203,7 +202,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, collection, doc, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, addDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -219,6 +218,11 @@
     const db = getFirestore(app);
     const bookingsRef = collection(db, "bookings");
     const invDocRef = doc(db, "workshop", "inventory_qty");
+    const settingsDocRef = doc(db, "workshop", "settings");
+
+    const BASE_COLORS = ["جوزي طوخ", "508 فاتح", "508 طوخ", "دملوك", "برتقالي", "بدون لون"];
+    let customColors = [];
+    try { customColors = JSON.parse(localStorage.getItem("custom_colors") || "[]"); } catch {}
 
     const STOCK_RULES = {
       woodCm: { name: "الخشب", min: 600, unit: "سم" },
@@ -264,6 +268,7 @@
     const widthEl = document.getElementById("widthCm");
     const shelvesEl = document.getElementById("shelves");
     const colorEl = document.getElementById("color");
+    const addColorBtn = document.getElementById("addColorBtn");
     const priceEl = document.getElementById("price");
     const dateEl = document.getElementById("deliveryDate");
     const notesEl = document.getElementById("notes");
@@ -275,6 +280,46 @@
 
     let uploadedImages = [];
     let productImageDataUrl = "";
+
+    function getAllColors() {
+      return [...new Set([...BASE_COLORS, ...customColors])];
+    }
+
+    function renderColorOptions(selectedVal = colorEl.value) {
+      const colors = getAllColors();
+      colorEl.innerHTML = `<option value="">اختر اللون...</option>` +
+        colors.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (selectedVal && colors.includes(selectedVal)) {
+        colorEl.value = selectedVal;
+        colorEl.classList.add("filled");
+      } else {
+        colorEl.value = "";
+        colorEl.classList.remove("filled");
+      }
+    }
+
+    renderColorOptions("");
+    onSnapshot(settingsDocRef, (snap) => {
+      if (snap.exists() && Array.isArray(snap.data().customColors)) {
+        customColors = snap.data().customColors;
+        localStorage.setItem("custom_colors", JSON.stringify(customColors));
+        renderColorOptions(colorEl.value);
+      }
+    });
+
+    addColorBtn.addEventListener("click", async () => {
+      const newColor = (prompt("اكتب اسم اللون الجديد لإضافته للقائمة:") || "").trim();
+      if (!newColor) return;
+      if (!getAllColors().includes(newColor)) {
+        customColors.push(newColor);
+        localStorage.setItem("custom_colors", JSON.stringify(customColors));
+        try {
+          await setDoc(settingsDocRef, { customColors }, { merge: true });
+        } catch {}
+      }
+      renderColorOptions(newColor);
+      showToast(`تمت إضافة اللون "${newColor}" للقائمة`);
+    });
 
     onSnapshot(bookingsRef, (snap) => { countBadge.textContent = snap.size; }, () => { countBadge.textContent = "0"; });
 
@@ -449,10 +494,16 @@
         if (num) { price = parseFloat(num).toLocaleString("en-US") + " دينار"; working = working.replace(labeledPrice[0], " "); }
       }
       let color = "";
-      if (/جوزي\s*طوخ|جوزي|بني\s*غامق/i.test(working)) color = "جوزي طوخ";
+      if (/508\s*طوخ/i.test(working)) color = "508 طوخ";
       else if (/508\s*فاتح|508|فاتح/i.test(working)) color = "508 فاتح";
+      else if (/جوزي\s*طوخ|جوزي|بني\s*غامق/i.test(working)) color = "جوزي طوخ";
       else if (/دملوك/i.test(working)) color = "دملوك";
+      else if (/برتقالي|البرتقالي/i.test(working)) color = "برتقالي";
       else if (/بدون\s*لون/i.test(working)) color = "بدون لون";
+      else {
+        const matchedCustom = customColors.find(c => working.includes(c));
+        if (matchedCustom) color = matchedCustom;
+      }
       let address = "";
       const labeledAddress = working.match(/(?:العنوان|عنواني|عنوان|الموقع|مكان\s*التوصيل)\s*[:\-]?\s*([^\n]+)/i);
       const locationKeywords = /(بغداد|البصرة|بصرة|أربيل|اربيل|النجف|نجف|كربلاء|الموصل|نينوى|بابل|الحلة|كركوك|الأنبار|انبار|الرمادي|ديالى|بعقوبة|واسط|الكوت|ذي\s*قار|الناصرية|ميسان|العمارة|المثنى|السماوة|القادسية|الديوانية|صلاح\s*الدين|تكريت|دهوك|السليمانية|المنصور|الكرادة|الأعظمية|الكاظمية|الدورة|زيونة|حي\s+|شارع\s+|منطقة\s+|قرب\s+|مقابل\s+|مجاور\s+|فرع\s+|محلة\s+|تقاطع\s+)/i;
@@ -463,11 +514,12 @@
     }
 
     async function extractWithGemini(raw, images, key) {
+      const allowedColorsText = getAllColors().map(c => `"${c}"`).join("، ");
       const systemRule = `أنت محلل طلبات خبير لمتجر أثاث/ستاندات عراقي على إنستغرام وواتساب وفيسبوك.
 1. التمييز بين البائع والزبون: رسائل البائع على اليمين/ملونة، ورسائل الزبون على اليسار/رمادية. اعتمد الطلب النهائي الذي اختاره الزبون فقط (مثلاً إذا قال البائع 150 ب 75 وقال الزبون اريد 150 ب 80، فاختر الطول 150 والعرض 80).
 2. الطول والعرض (بالسم): أرقام فقط بدون كلمة سم (lengthCm, widthCm).
 3. عدد الرفوف (shelves): حصراً "رف واحد" أو "رفين" أو "". حدده من كلام الزبون أو البائع أو صورة الستاند المطلوب.
-4. اللون (حصراً واحد من هذه الأربعة فقط أو فارغ): "جوزي طوخ"، "508 فاتح"، "دملوك"، "بدون لون". حدده من النص أو صورة اللون.
+4. اللون (حصراً واحد من هذه القائمة فقط أو فارغ): ${allowedColorsText}. حدده من النص أو صورة اللون.
 5. العنوان: تعرّف على المناطق والأحياء العراقية ونقاط الدلالة حتى بدون كلمة العنوان.
 6. اسم الزبون: من الشريط العلوي لمحادثة التطبيق أو من كلامه.
 7. السعر مع التوصيل: السعر النهائي المتفق عليه، ولا تخلط أرقام القياس بالسعر.
@@ -516,7 +568,8 @@
           markField(sourceEl, normalizeSource(data.source)); updateSourceLogo();
           markField(phoneEl, data.phone); markField(addressEl, data.address);
           markField(lengthEl, data.lengthCm); markField(widthEl, data.widthCm); markField(shelvesEl, data.shelves);
-          markField(colorEl, data.color); markField(priceEl, data.price); markField(dateEl, data.deliveryDate);
+          renderColorOptions(data.color || "");
+          markField(priceEl, data.price); markField(dateEl, data.deliveryDate);
           markField(notesEl, data.notes); updateNotesBlink();
           showToast("تم فرز البيانات بدقة! راجعها ثم اضغط حفظ");
         } catch (err) { showToast("خطأ: " + err.message, true); }
@@ -527,7 +580,8 @@
         markField(sourceEl, normalizeSource(data.source)); updateSourceLogo();
         markField(phoneEl, data.phone); markField(addressEl, data.address);
         markField(lengthEl, data.lengthCm); markField(widthEl, data.widthCm); markField(shelvesEl, data.shelves);
-        markField(colorEl, data.color); markField(priceEl, data.price); markField(dateEl, data.deliveryDate);
+        renderColorOptions(data.color || "");
+        markField(priceEl, data.price); markField(dateEl, data.deliveryDate);
         markField(notesEl, data.notes); updateNotesBlink();
         showToast("تم فرز المعلومات! راجعها ثم اضغط حفظ");
       }

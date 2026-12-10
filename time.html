@@ -250,7 +250,18 @@
       const base = toDateObj(createdAt) || new Date();
       let shipDate = null;
 
-      if (raw.includes("اليوم")) {
+      if (raw.includes("يطلع") || /(الأحد|الاحد|الإثنين|الاثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|السبت)/.test(raw)) {
+        const dayMatch = raw.match(/\b(\d{1,2})\b/);
+        if (dayMatch) {
+          const dayOfMonth = parseInt(dayMatch[1], 10);
+          if (dayOfMonth >= 1 && dayOfMonth <= 31) {
+            shipDate = new Date(base.getFullYear(), base.getMonth(), dayOfMonth, 23, 59, 59, 999);
+            if (dayOfMonth < base.getDate() - 15) {
+              shipDate.setMonth(shipDate.getMonth() + 1);
+            }
+          }
+        }
+      } else if (raw.includes("اليوم")) {
         shipDate = new Date(base);
       } else if (raw.includes("باجر") || raw.includes("غدا") || raw.includes("غداً")) {
         shipDate = new Date(base);
@@ -438,7 +449,7 @@
       }).join("");
 
       container.querySelectorAll(".step-chk").forEach(chk => {
-        chk.addEventListener("change", async (e) => {
+        chk.addEventListener("change", async () => {
           const id = chk.dataset.id;
           const stepKey = chk.dataset.step;
           const val = chk.checked;

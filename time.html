@@ -58,11 +58,6 @@
       background: #f0fdf4;
       border-color: #16a34a;
     }
-    .cut-chip.cant-fit {
-      background: #fef2f2;
-      border-color: #fca5a5;
-      color: #991b1b;
-    }
     .cut-square {
       width: 16px;
       height: 16px;
@@ -91,40 +86,6 @@
       color: #475569;
       font-weight: 600;
       font-size: 11.5px;
-    }
-    .cut-chip.cant-fit .cut-shelves {
-      color: #b91c1c;
-    }
-
-    .wood-calc {
-      margin-top: 9px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      font-size: 12px;
-      font-weight: 700;
-      color: #1e293b;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      line-height: 1.5;
-    }
-    .wood-calc.shortage {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: #991b1b;
-    }
-    .wood-calc.ok {
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-      color: #166534;
-    }
-    .wood-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 6px;
     }
 
     .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
@@ -284,7 +245,6 @@
         <span id="cutSummaryCount" style="color:#64748b; font-weight:700;"></span>
       </div>
       <div class="cut-list" id="cutList"></div>
-      <div class="wood-calc" id="woodCalc"></div>
     </div>
 
     <div class="controls">
@@ -319,7 +279,6 @@
     const db = getFirestore(app);
 
     let allBookings = [];
-    let stockWoodCm = null;
     let currentFilter = "تحت العمل";
     let searchQuery = "";
 
@@ -413,24 +372,6 @@
       };
     }
 
-    function getStandWoodCm(b) {
-      const sh = String(b.shelves || "");
-      const isTwo = sh.includes("رفين") || sh === "2";
-      const w = parseInt(normalizeDigits(b.widthCm || b.size || "0"), 10) || 0;
-      const l = parseInt(normalizeDigits(b.lengthCm || "0"), 10) || 0;
-      const size = (w > 0 && w < 130) ? w : ((l > 0 && l < 130) ? l : 60);
-
-      if (isTwo) {
-        if (size >= 90) return 1253;
-        if (size >= 68) return 868;
-        return 793;
-      } else {
-        if (size >= 90) return 920;
-        if (size >= 70) return 616;
-        return 580;
-      }
-    }
-
     function formatShortDims(b) {
       const l = b.lengthCm || "";
       const w = b.widthCm || "";
@@ -486,57 +427,6 @@
       return b.status === "done" || b.status === "تم الإنجاز";
     }
 
-    function updateWoodCalcBox(workingList) {
-      const woodCalcEl = document.getElementById("woodCalc");
-      const cutList = workingList.filter(b => Boolean(b.cutDot));
-      const uncutList = workingList.filter(b => !b.cutDot);
-
-      const cutCm = cutList.reduce((sum, b) => sum + getStandWoodCm(b), 0);
-      const neededCm = uncutList.reduce((sum, b) => sum + getStandWoodCm(b), 0);
-      const neededBoards = neededCm > 0 ? Math.ceil(neededCm / 400) : 0;
-
-      const remainingStockCm = stockWoodCm === null ? null : (stockWoodCm - cutCm);
-
-      document.querySelectorAll("#cutList .cut-chip").forEach(chip => {
-        const isDot = chip.dataset.dot === "1";
-        const woodNeed = Number(chip.dataset.wood || 0);
-        if (!isDot && remainingStockCm !== null && woodNeed > remainingStockCm) {
-          chip.classList.add("cant-fit");
-        } else {
-          chip.classList.remove("cant-fit");
-        }
-      });
-
-      woodCalcEl.classList.remove("ok", "shortage");
-
-      const stockLine = remainingStockCm === null
-        ? ""
-        : `<div class="wood-row"><span>✂️ المكصوص (${cutList.length}): ${cutCm.toLocaleString("en-US")} سم</span><span>🪵 المتبقي بالمخزن: ${Math.round(remainingStockCm).toLocaleString("en-US")} سم</span></div>`;
-
-      if (neededCm === 0) {
-        woodCalcEl.classList.add(remainingStockCm !== null && remainingStockCm < 0 ? "shortage" : "ok");
-        woodCalcEl.innerHTML = `${stockLine}<div class="wood-row"><span>✅ كل الستاندات مكصوصة (المطلوب للبقية: 0 سم)</span></div>`;
-        return;
-      }
-
-      const neededText = `المطلوب للبقية (${uncutList.length}): ${neededCm.toLocaleString("en-US")} سم (${neededBoards} لوح 4م)`;
-      if (remainingStockCm === null) {
-        woodCalcEl.innerHTML = `<div class="wood-row"><span>🪵 ${neededText}</span></div>`;
-        return;
-      }
-
-      const diff = remainingStockCm - neededCm;
-      if (diff >= 0) {
-        woodCalcEl.classList.add("ok");
-        woodCalcEl.innerHTML = `${stockLine}<div class="wood-row"><span>${neededText}</span><span>✅ يكفي (يزيد ${Math.round(diff).toLocaleString("en-US")} سم)</span></div>`;
-      } else {
-        const missingCm = Math.abs(diff);
-        const missingBoards = Math.ceil(missingCm / 400);
-        woodCalcEl.classList.add("shortage");
-        woodCalcEl.innerHTML = `${stockLine}<div class="wood-row"><span>${neededText}</span><span>⚠️ ناقص ${Math.round(missingCm).toLocaleString("en-US")} سم (${missingBoards} لوح)</span></div>`;
-      }
-    }
-
     function renderCutSummary(workingList) {
       const cutBox = document.getElementById("cutBox");
       const cutList = document.getElementById("cutList");
@@ -565,17 +455,14 @@
         const dims = escapeHtml(formatShortDims(b));
         const sh = escapeHtml(formatShortShelves(b));
         const isDot = Boolean(b.cutDot);
-        const woodNeed = getStandWoodCm(b);
         return `
-          <div class="cut-chip ${isDot ? "done" : ""}" data-id="${escapeHtml(b.id)}" data-dot="${isDot ? "1" : "0"}" data-wood="${woodNeed}">
+          <div class="cut-chip ${isDot ? "done" : ""}" data-id="${escapeHtml(b.id)}" data-dot="${isDot ? "1" : "0"}">
             <span class="cut-square"><span class="cut-dot"></span></span>
             <span>${dims}</span>
             ${sh ? `<span class="cut-shelves">(${sh})</span>` : ""}
           </div>
         `;
       }).join("");
-
-      updateWoodCalcBox(workingList);
 
       cutList.querySelectorAll(".cut-chip").forEach(chip => {
         chip.addEventListener("click", async () => {
@@ -588,7 +475,6 @@
           if (item) item.cutDot = nextVal;
           const curWorking = allBookings.filter(b => b.archived !== true && !isBookingDone(b));
           cutSummaryCount.textContent = `${curWorking.filter(b => Boolean(b.cutDot)).length}/${curWorking.length}`;
-          updateWoodCalcBox(curWorking);
 
           try {
             await updateDoc(doc(db, "bookings", id), { cutDot: nextVal });
@@ -596,7 +482,6 @@
             chip.dataset.dot = nextVal ? "0" : "1";
             chip.classList.toggle("done", !nextVal);
             if (item) item.cutDot = !nextVal;
-            updateWoodCalcBox(curWorking);
           }
         });
       });
@@ -767,12 +652,6 @@
     document.getElementById("searchInput").addEventListener("input", e => {
       searchQuery = e.target.value.trim().toLowerCase();
       renderCards();
-    });
-
-    onSnapshot(doc(db, "workshop", "inventory_qty"), snap => {
-      stockWoodCm = snap.exists() ? Number(snap.data().woodCm || 0) : 0;
-      const workingList = allBookings.filter(b => b.archived !== true && !isBookingDone(b));
-      if (workingList.length) updateWoodCalcBox(workingList);
     });
 
     onSnapshot(collection(db, "bookings"), snapshot => {

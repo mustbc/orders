@@ -521,6 +521,16 @@
     }
 
     let currentReceiptUrl = "";
+    let currentReceiptItem = null;
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(",");
+      const mime = parts[0].match(/:(.*?);/)[1];
+      const bin = atob(parts[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+
     function generateReceiptDataUrl(item) {
       const canvas = document.createElement("canvas");
       canvas.width = 760;
@@ -583,6 +593,7 @@
     }
 
     function openReceiptModal(item) {
+      currentReceiptItem = item;
       currentReceiptUrl = generateReceiptDataUrl(item);
       document.getElementById("receiptImg").src = currentReceiptUrl;
       document.getElementById("downloadReceiptLink").href = currentReceiptUrl;
@@ -597,23 +608,25 @@
     };
     document.getElementById("shareReceiptBtn").onclick = async () => {
       if (!currentReceiptUrl) return;
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const waPhone = formatWaPhone(currentReceiptItem?.phone || "");
+      const waUrl = waPhone ? `https://wa.me/${waPhone}` : "https://wa.me/";
+      const waWin = window.open("", "_blank");
+      let copied = false;
       try {
-        const blob = await (await fetch(currentReceiptUrl)).blob();
-        if (isMobile && navigator.share) {
-          const file = new File([blob], "receipt.png", { type: "image/png" });
-          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: "وصل تأكيد حجز" });
-            return;
-          }
-        }
+        const blob = dataUrlToBlob(currentReceiptUrl);
         if (navigator.clipboard && window.ClipboardItem) {
           await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          showToast("تم نسخ الوصل! الصقه مباشرة بالواتساب");
-          return;
+          copied = true;
         }
-      } catch (err) { if (err && err.name === "AbortError") return; }
-      document.getElementById("downloadReceiptLink").click();
+      } catch {}
+      if (!copied) {
+        document.getElementById("downloadReceiptLink").click();
+        showToast("تم تحميل الوصل! أرفقه مباشرة في واتساب الزبون");
+      } else {
+        showToast("تم نسخ الوصل! الصقه مباشرة في واتساب الزبون");
+      }
+      if (waWin) waWin.location.href = waUrl;
+      else window.location.href = waUrl;
     };
 
     document.getElementById("archAllDoneBtn").onclick = async () => {

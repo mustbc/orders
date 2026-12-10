@@ -34,6 +34,45 @@
     .info-item b { color: #0f172a; }
     .shelves-select { padding: 3px 6px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 700; background: #f8fafc; }
 
+    .btn-edit { background: #e0f2fe; color: #0369a1; }
+    .edit-box {
+      display: none;
+      margin-bottom: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1.5px solid #93c5fd;
+      border-radius: 12px;
+    }
+    .edit-box.open { display: block; }
+    .edit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 8px 10px;
+      margin-bottom: 10px;
+    }
+    .edit-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 3px;
+    }
+    .edit-field input, .edit-field select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      background: #ffffff;
+      outline: none;
+    }
+    .edit-field input:focus, .edit-field select:focus {
+      border-color: #2563eb;
+    }
+    .edit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-save-edit { background: #2563eb; color: #ffffff; }
+    .btn-cancel-edit { background: #e2e8f0; color: #334155; }
+
     @keyframes noteBlink {
       0%, 100% {
         background-color: #fef3c7;
@@ -125,6 +164,7 @@
 
     <div id="cardsList" class="cards"><div class="empty">جاري تحميل الحجوزات من Firebase...</div></div>
   </div>
+  <datalist id="colorsDatalist"></datalist>
   <div id="toast" class="toast"></div>
 
   <script type="module">
@@ -145,7 +185,20 @@
     const db = getFirestore(app);
     const bookingsRef = collection(db, "bookings");
     const invDocRef = doc(db, "workshop", "inventory_qty");
+    const settingsDocRef = doc(db, "workshop", "settings");
     const MAT_KEYS = ["woodCm", "damlookMl", "sealerMl", "glovesPairs", "sandpaperPcs", "thinnerUnits", "screwsUnits", "nylonUnits"];
+
+    const BASE_COLORS = ["جوزي طوخ", "508 فاتح", "508 طوخ", "دملوك", "برتقالي", "بدون لون"];
+    function updateColorsDatalist(custom = []) {
+      const list = [...new Set([...BASE_COLORS, ...custom])];
+      document.getElementById("colorsDatalist").innerHTML = list.map(c => `<option value="${esc(c)}"></option>`).join("");
+    }
+    updateColorsDatalist();
+    onSnapshot(settingsDocRef, (snap) => {
+      if (snap.exists() && Array.isArray(snap.data().customColors)) {
+        updateColorsDatalist(snap.data().customColors);
+      }
+    });
 
     const STANDS = [
       { id: "1s_60", width: 60, shelves: "رف واحد", woodCm: 580, damlookMl: 667, sealerMl: 750, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 1, nylonUnits: 1 },
@@ -278,7 +331,7 @@
       });
     }
 
-    let allBookings = [], currentFilter = "all";
+    let allBookings = [], currentFilter = "all", editingId = null;
     const cardsList = document.getElementById("cardsList"), searchInput = document.getElementById("searchInput"), toastEl = document.getElementById("toast");
 
     function showToast(msg, isError = false) {
@@ -381,6 +434,7 @@
         const normSource = normalizeSource(item.source);
         const noteText = (item.notes || "").trim();
         const shipDisplay = formatShipDay(item.deliveryDate, item.createdAt);
+        const isEditing = editingId === item.id;
         const card = document.createElement("div"); card.className = "card" + (item.status === "done" ? " done" : "");
         card.innerHTML = `
           <div class="card-top">
@@ -410,6 +464,56 @@
             <div class="info-item"><b>تاريخ التسليم:</b> ${esc(shipDisplay)}</div>
             <div class="info-item"><b>العنوان:</b> ${esc(item.address || "—")}</div>
           </div>
+
+          <div class="edit-box ${isEditing ? "open" : ""}">
+            <div class="edit-grid">
+              <div class="edit-field">
+                <label>اسم الزبون</label>
+                <input type="text" class="ed-name" value="${esc(item.customerName || "")}" />
+              </div>
+              <div class="edit-field">
+                <label>رقم الهاتف</label>
+                <input type="text" class="ed-phone" value="${esc(item.phone || "")}" />
+              </div>
+              <div class="edit-field">
+                <label>الطول (سم)</label>
+                <input type="text" class="ed-len" value="${esc(item.lengthCm || "")}" />
+              </div>
+              <div class="edit-field">
+                <label>العرض (سم)</label>
+                <input type="text" class="ed-wid" value="${esc(item.widthCm || "")}" />
+              </div>
+              <div class="edit-field">
+                <label>عدد الرفوف</label>
+                <select class="ed-shelves">
+                  <option value="" ${!item.shelves ? "selected" : ""}>اختر...</option>
+                  <option value="رف واحد" ${item.shelves === "رف واحد" ? "selected" : ""}>رف واحد</option>
+                  <option value="رفين" ${item.shelves === "رفين" ? "selected" : ""}>رفين</option>
+                </select>
+              </div>
+              <div class="edit-field">
+                <label>اللون</label>
+                <input type="text" list="colorsDatalist" class="ed-color" value="${esc(item.color || "")}" />
+              </div>
+              <div class="edit-field">
+                <label>السعر مع التوصيل</label>
+                <input type="text" class="ed-price" value="${esc(item.price || "")}" />
+              </div>
+              <div class="edit-field">
+                <label>تاريخ التسليم</label>
+                <input type="text" class="ed-date" value="${esc(item.deliveryDate || "")}" placeholder="مثال: 3 ايام" />
+              </div>
+              <div class="edit-field" style="grid-column: 1 / -1;">
+                <label>العنوان</label>
+                <input type="text" class="ed-addr" value="${esc(item.address || "")}" />
+              </div>
+            </div>
+            <div class="edit-actions">
+              <button type="button" class="btn-save-edit">💾 حفظ التعديلات</button>
+              <button type="button" class="btn-cancel-edit">إلغاء</button>
+            </div>
+          </div>
+
           <div class="notes-box ${noteText ? "has-note" : ""}">
             <label>📝 ملاحظة:</label>
             <input type="text" class="notes-input" value="${esc(noteText)}" placeholder="أضف ملاحظة ثابتة هنا..." />
@@ -420,6 +524,39 @@
         };
 
         card.querySelector(".shelves-select").onchange = (e) => { updateDoc(doc(db, "bookings", item.id), { shelves: e.target.value }); };
+
+        const editBox = card.querySelector(".edit-box");
+        const saveEditBtn = card.querySelector(".btn-save-edit");
+        const cancelEditBtn = card.querySelector(".btn-cancel-edit");
+
+        cancelEditBtn.onclick = () => {
+          editingId = null;
+          editBox.classList.remove("open");
+        };
+
+        saveEditBtn.onclick = async () => {
+          saveEditBtn.disabled = true;
+          saveEditBtn.textContent = "جاري الحفظ...";
+          try {
+            await updateDoc(doc(db, "bookings", item.id), {
+              customerName: card.querySelector(".ed-name").value.trim() || "زبون",
+              phone: card.querySelector(".ed-phone").value.trim(),
+              lengthCm: card.querySelector(".ed-len").value.trim(),
+              widthCm: card.querySelector(".ed-wid").value.trim(),
+              shelves: card.querySelector(".ed-shelves").value.trim(),
+              color: card.querySelector(".ed-color").value.trim(),
+              price: card.querySelector(".ed-price").value.trim(),
+              deliveryDate: card.querySelector(".ed-date").value.trim(),
+              address: card.querySelector(".ed-addr").value.trim()
+            });
+            editingId = null;
+            showToast("تم حفظ التعديلات بنجاح!");
+          } catch {
+            showToast("تعذر حفظ التعديلات", true);
+            saveEditBtn.disabled = false;
+            saveEditBtn.textContent = "💾 حفظ التعديلات";
+          }
+        };
 
         const notesBox = card.querySelector(".notes-box");
         const notesInput = card.querySelector(".notes-input");
@@ -475,10 +612,16 @@
           finally { btnWork.disabled = false; btnDone.disabled = false; }
         };
 
+        const btnEdit = document.createElement("button"); btnEdit.className = "btn-edit"; btnEdit.textContent = "✏️ تعديل";
+        btnEdit.onclick = () => {
+          editingId = (editingId === item.id) ? null : item.id;
+          editBox.classList.toggle("open", editingId === item.id);
+        };
+
         const btnWa = document.createElement("button"); btnWa.className = "btn-wa"; btnWa.textContent = "إرسال النص لرقم الزبون";
         btnWa.onclick = () => sendCompletionWhatsApp(item);
 
-        btns.append(btnWork, btnDone, btnWa);
+        btns.append(btnWork, btnDone, btnEdit, btnWa);
 
         if (item.status === "done") {
           const btnArch = document.createElement("button"); btnArch.className = "btn-arch"; btnArch.textContent = "📦 أرشفة";

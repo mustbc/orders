@@ -92,6 +92,7 @@
       flex-wrap: wrap;
       gap: 10px;
       font-size: 14px;
+      margin-bottom: 12px;
     }
     .pill {
       background: #f1f5f9;
@@ -104,6 +105,53 @@
     .pill span { color: #64748b; font-weight: 600; margin-left: 4px; }
     .pill.color-pill { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
     .pill.note-pill { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+    .steps-wrap {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .steps-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 8px;
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 8px;
+    }
+    .step-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      user-select: none;
+      transition: 0.15s;
+    }
+    .step-item.checked {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+    }
+    .step-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #16a34a;
+      cursor: pointer;
+      margin: 0;
+      flex-shrink: 0;
+    }
 
     .empty { text-align: center; padding: 40px 20px; background: #ffffff; border-radius: 16px; color: #64748b; font-size: 15px; }
   </style>
@@ -137,7 +185,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -155,6 +203,15 @@
     let allBookings = [];
     let currentFilter = "تحت العمل";
     let searchQuery = "";
+
+    const WORK_STEPS = [
+      { key: "cut", label: "كص خشب" },
+      { key: "sand1", label: "تنعيم" },
+      { key: "paint", label: "صبغ" },
+      { key: "sand2", label: "تنعيم ثانوي" },
+      { key: "assemble", label: "شد" },
+      { key: "wrap", label: "تغليف" }
+    ];
 
     const SOURCE_SVGS = {
       "واتساب": `<svg viewBox="0 0 32 32" width="20" height="20"><circle cx="16" cy="16" r="16" fill="#25D366"/><path fill="#fff" d="M23.5 19.3c-.3-.2-2-1-2.3-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.1-.7.1-.1.3-.4.5-.6.2-.2.2-.3.3-.5.1-.2 0-.4 0-.6 0-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.2.8.3 1.4.6 1.9.7.8.3 1.5.2 2.1.1.6-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.6-.4z"/></svg>`,
@@ -229,7 +286,7 @@
     function formatStandSize(b) {
       const l = b.lengthCm || "";
       const w = b.widthCm || "";
-      const sh = Number(b.shelves) === 2 ? "رفين" : (Number(b.shelves) === 1 ? "رف واحد" : (b.shelves ? `${b.shelves} رفوف` : ""));
+      const sh = Number(b.shelves) === 2 ? "رفين" : (Number(b.shelves) === 1 ? "رف واحد" : (b.shelves ? `${b.shelves}` : ""));
       let size = "";
       if (l && w) size = `${l} × ${w} سم`;
       else if (w) size = `عرض ${w} سم`;
@@ -262,20 +319,25 @@
       `;
     }
 
+    function isBookingDone(b) {
+      return b.status === "done" || b.status === "تم الإنجاز";
+    }
+
     function renderCards() {
       const container = document.getElementById("cardsList");
       const now = Date.now();
 
       const active = allBookings.filter(b => b.archived !== true);
-      const workingCount = active.filter(b => (b.status || "تحت العمل") !== "تم الإنجاز").length;
-      const doneCount = active.filter(b => b.status === "تم الإنجاز").length;
+      const workingCount = active.filter(b => !isBookingDone(b)).length;
+      const doneCount = active.filter(b => isBookingDone(b)).length;
       document.getElementById("cntWorking").textContent = workingCount;
       document.getElementById("cntDone").textContent = doneCount;
       document.getElementById("cntAll").textContent = active.length;
 
       let filtered = active.filter(b => {
-        const st = b.status || "تحت العمل";
-        if (currentFilter !== "الكل" && st !== currentFilter) return false;
+        const done = isBookingDone(b);
+        if (currentFilter === "تحت العمل" && done) return false;
+        if (currentFilter === "تم الإنجاز" && !done) return false;
         if (searchQuery) {
           const hay = [
             b.customerName || b.name || "",
@@ -309,12 +371,24 @@
 
       container.innerHTML = enriched.map(b => {
         const name = escapeHtml(b.customerName || b.name || "بدون اسم");
-        const status = b.status || "تحت العمل";
-        const isDone = status === "تم الإنجاز";
+        const isDone = isBookingDone(b);
+        const statusLabel = isDone ? "تم الإنجاز" : "تحت العمل";
         const srcIcon = SOURCE_SVGS[b.source] ? `<span class="src-icon" title="${escapeHtml(b.source)}">${SOURCE_SVGS[b.source]}</span>` : "";
         const sizeText = escapeHtml(formatStandSize(b));
         const colorText = escapeHtml(b.color || "غير محدد");
         const noteHtml = b.notes ? `<div class="pill note-pill">📝 ${escapeHtml(b.notes)}</div>` : "";
+
+        const steps = b.steps || {};
+        const doneStepsCount = WORK_STEPS.filter(s => Boolean(steps[s.key])).length;
+        const stepsHtml = WORK_STEPS.map(s => {
+          const checked = Boolean(steps[s.key]);
+          return `
+            <label class="step-item ${checked ? "checked" : ""}">
+              <span>${s.label}</span>
+              <input type="checkbox" class="step-chk" data-id="${escapeHtml(b.id)}" data-step="${s.key}" ${checked ? "checked" : ""} />
+            </label>
+          `;
+        }).join("");
 
         let cardClass = "card";
         let timerHtml = `<div class="t-nodate">بدون مدة</div>`;
@@ -341,7 +415,7 @@
                 ${srcIcon}
                 <span class="cust-name">${name}</span>
               </div>
-              <span class="status-badge">${escapeHtml(status)}</span>
+              <span class="status-badge">${escapeHtml(statusLabel)}</span>
             </div>
 
             <div class="countdown-box">
@@ -354,9 +428,30 @@
               <div class="pill color-pill"><span>اللون:</span> ${colorText}</div>
               ${noteHtml}
             </div>
+
+            <div class="steps-wrap">
+              <div class="steps-title">🛠️ مراحل العمل (${doneStepsCount}/${WORK_STEPS.length})</div>
+              <div class="steps-grid">${stepsHtml}</div>
+            </div>
           </div>
         `;
       }).join("");
+
+      container.querySelectorAll(".step-chk").forEach(chk => {
+        chk.addEventListener("change", async (e) => {
+          const id = chk.dataset.id;
+          const stepKey = chk.dataset.step;
+          const val = chk.checked;
+          const parentLabel = chk.closest(".step-item");
+          if (parentLabel) parentLabel.classList.toggle("checked", val);
+          try {
+            await updateDoc(doc(db, "bookings", id), { [`steps.${stepKey}`]: val });
+          } catch {
+            chk.checked = !val;
+            if (parentLabel) parentLabel.classList.toggle("checked", !val);
+          }
+        });
+      });
     }
 
     function updateTimersOnly() {
@@ -394,7 +489,7 @@
     });
 
     onSnapshot(collection(db, "bookings"), snapshot => {
-      allBookings = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      allBookings = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
       renderCards();
     });
 

@@ -301,6 +301,37 @@
       return `يطلع يوم ${shipDate.getDate()} ${weekdays[shipDate.getDay()]}`;
     }
 
+    function formatReceiptDeliveryDay(deliveryDate, createdAt) {
+      const weekdays = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+      const base = createdAt && typeof createdAt.toDate === "function"
+        ? createdAt.toDate()
+        : (createdAt ? new Date(createdAt) : new Date());
+      const rawShip = formatShipDay(deliveryDate, createdAt);
+      const rawVal = toEnglishDigits(deliveryDate).trim();
+
+      if (rawShip && rawShip.includes("يطلع")) {
+        const dayMatch = rawShip.match(/\b(\d{1,2})\b/);
+        if (dayMatch) {
+          const dayNum = parseInt(dayMatch[1], 10);
+          if (dayNum >= 1 && dayNum <= 31) {
+            const d = new Date(base.getFullYear(), base.getMonth(), dayNum);
+            if (dayNum < base.getDate() - 15) d.setMonth(d.getMonth() + 1);
+            d.setDate(d.getDate() + 1);
+            return `يوم ${d.getDate()} ${weekdays[d.getDay()]}`;
+          }
+        }
+      } else if (rawVal.includes("اليوم")) {
+        const d = new Date(base.getTime());
+        d.setDate(d.getDate() + 1);
+        return `يوم ${d.getDate()} ${weekdays[d.getDay()]}`;
+      } else if (/باجر|غدا|غداً/.test(rawVal)) {
+        const d = new Date(base.getTime());
+        d.setDate(d.getDate() + 2);
+        return `يوم ${d.getDate()} ${weekdays[d.getDay()]}`;
+      }
+      return rawShip || "—";
+    }
+
     function normalizeSource(src) {
       const s = String(src || "").trim().toLowerCase();
       if (s.includes("واتس") || s.includes("whatsapp") || s === "wa") return "واتساب";
@@ -500,7 +531,7 @@
         ["النوع:", item.shelves || "—"],
         ["القياس:", formatDimensions(item)],
         ["اللون:", item.color || "—"],
-        ["التسليم:", formatShipDay(item.deliveryDate, item.createdAt)],
+        ["التسليم:", formatReceiptDeliveryDay(item.deliveryDate, item.createdAt)],
         ["السعر مع التوصيل:", item.price || "—"]
       ];
       if (item.notes) rows.push(["ملاحظات:", item.notes]);

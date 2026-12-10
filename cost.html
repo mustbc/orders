@@ -15,14 +15,16 @@
     .add-btn.green { background: #16a34a; }
     .add-btn.amber { background: #d97706; }
     .add-btn.gray { background: #475569; }
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .tab { border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
     .tab.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .btn-arch-all { background: #334155; color: #ffffff; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 700; display: none; }
     .search-box { flex: 1; min-width: 200px; padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; }
     .cards { display: grid; grid-template-columns: 1fr; gap: 14px; }
     .card { background: #ffffff; border-radius: 16px; padding: 16px; border-right: 6px solid #f59e0b; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); }
     .card.done { border-right-color: #16a34a; background: #fafffb; }
+    .card.returned { border-right-color: #dc2626; background: #fffafa; }
     .card-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .cust-name { font-size: 17px; font-weight: 800; color: #0f172a; }
@@ -30,11 +32,15 @@
     .source-select { padding: 3px 7px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 700; background: #f8fafc; color: #334155; cursor: pointer; }
     .status-badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; }
     .card.done .status-badge { background: #dcfce7; color: #166534; }
+    .card.returned .status-badge { background: #fee2e2; color: #991b1b; }
+    .return-warn { font-size: 11.5px; font-weight: 800; background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 8px; border: 1px solid #fecaca; }
     .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 14px; font-size: 13px; color: #334155; margin-bottom: 12px; }
     .info-item b { color: #0f172a; }
     .shelves-select { padding: 3px 6px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 700; background: #f8fafc; }
 
     .btn-edit { background: #e0f2fe; color: #0369a1; }
+    .btn-receipt { background: #ede9fe; color: #5b21b6; }
+    .btn-return { background: #ffedd5; color: #9a3412; }
     .edit-box {
       display: none;
       margin-bottom: 12px;
@@ -138,6 +144,34 @@
     .empty { text-align: center; padding: 40px 20px; background: #ffffff; border-radius: 16px; color: #64748b; font-size: 15px; }
     .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none; z-index: 99; }
     .toast.err { background: #991b1b; }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .modal-card img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 12px;
+    }
+    .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   </style>
 </head>
 <body>
@@ -158,7 +192,9 @@
         <button class="tab active" data-filter="all">الكل (<span id="cAll">0</span>)</button>
         <button class="tab" data-filter="working">تحت العمل (<span id="cWork">0</span>)</button>
         <button class="tab" data-filter="done">تم الإنجاز (<span id="cDone">0</span>)</button>
+        <button class="tab" data-filter="returned">راجع (<span id="cRet">0</span>)</button>
       </div>
+      <button id="archAllDoneBtn" class="btn-arch-all" type="button">📦 أرشفة كل المنجز</button>
       <input type="text" id="searchInput" class="search-box" placeholder="ابحث بالاسم أو رقم الهاتف..." />
     </div>
 
@@ -167,9 +203,20 @@
   <datalist id="colorsDatalist"></datalist>
   <div id="toast" class="toast"></div>
 
+  <div id="receiptModal" class="modal-bg">
+    <div class="modal-card">
+      <img id="receiptImg" src="" alt="وصل الحجز" />
+      <div class="modal-actions">
+        <button id="shareReceiptBtn" class="btn-copy-img" type="button">📤 إرسال / نسخ الوصل</button>
+        <a id="downloadReceiptLink" download="receipt.png" class="add-btn green" style="display:inline-flex; align-items:center;">⬇️ تحميل</a>
+        <button id="closeReceiptBtn" class="btn-arch" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, collection, doc, runTransaction, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, runTransaction, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCGS7tametyIQpYeioXvOOoUF8Tk2saDJw",
@@ -221,6 +268,14 @@
       return String(str || "")
         .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
         .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    }
+
+    function normPhone(p) {
+      let d = toEnglishDigits(p).replace(/\D/g, "");
+      if (d.startsWith("00964")) d = "0" + d.slice(5);
+      else if (d.startsWith("964")) d = "0" + d.slice(3);
+      else if (d.length === 10 && d.startsWith("7")) d = "0" + d;
+      return d;
     }
 
     function formatShipDay(deliveryDate, createdAt) {
@@ -331,7 +386,21 @@
       });
     }
 
-    let allBookings = [], currentFilter = "all", editingId = null;
+    async function setBookingReturned(itemId) {
+      const bRef = doc(db, "bookings", itemId);
+      await runTransaction(db, async (tx) => {
+        const bSnap = await tx.get(bRef); if (!bSnap.exists()) return;
+        const bData = bSnap.data();
+        if (bData.deducted === true) {
+          const invSnap = await tx.get(invDocRef), cur = invSnap.exists() ? invSnap.data() : {}, taken = bData.deductedAmounts || {}, nextInv = { ...cur };
+          MAT_KEYS.forEach(k => { nextInv[k] = Number(cur[k] || 0) + Number(taken[k] || 0); });
+          tx.set(invDocRef, nextInv);
+        }
+        tx.update(bRef, { status: "returned", deducted: false, deductedAmounts: null, returnedAt: serverTimestamp() });
+      });
+    }
+
+    let allBookings = [], returnedPhones = new Set(), currentFilter = "all", editingId = null;
     const cardsList = document.getElementById("cardsList"), searchInput = document.getElementById("searchInput"), toastEl = document.getElementById("toast");
 
     function showToast(msg, isError = false) {
@@ -340,7 +409,11 @@
     }
 
     onSnapshot(query(bookingsRef, orderBy("createdAt", "desc")), (snapshot) => {
-      allBookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.archived !== true);
+      const docs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      returnedPhones = new Set(
+        docs.filter(x => x.status === "returned").map(x => normPhone(x.phone)).filter(Boolean)
+      );
+      allBookings = docs.filter(x => x.archived !== true);
       render();
     }, () => { cardsList.innerHTML = `<div class="empty">تعذر الاتصال بـ Firestore</div>`; });
 
@@ -416,14 +489,144 @@
       window.open(waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
+    let currentReceiptUrl = "";
+    function generateReceiptDataUrl(item) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 760;
+      const rows = [
+        ["الاسم:", item.customerName || "زبون"],
+        ["الهاتف:", item.phone || "—"],
+        ["العنوان:", item.address || "—"],
+        ["النوع:", item.shelves || "—"],
+        ["القياس:", formatDimensions(item)],
+        ["اللون:", item.color || "—"],
+        ["التسليم:", formatShipDay(item.deliveryDate, item.createdAt)],
+        ["السعر مع التوصيل:", item.price || "—"]
+      ];
+      if (item.notes) rows.push(["ملاحظات:", item.notes]);
+
+      canvas.height = 175 + rows.length * 56 + 60;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, canvas.width, 125);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.font = "bold 34px system-ui, sans-serif";
+      ctx.fillText("وصل تأكيد حجز", canvas.width / 2, 58);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "600 20px system-ui, sans-serif";
+      ctx.fillText(new Date().toLocaleDateString("ar-IQ"), canvas.width / 2, 98);
+
+      let y = 175;
+      rows.forEach(([k, v], idx) => {
+        if (idx % 2 === 0) {
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillRect(28, y - 36, canvas.width - 56, 50);
+        }
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#475569";
+        ctx.font = "bold 22px system-ui, sans-serif";
+        ctx.fillText(k, canvas.width - 45, y);
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 22px system-ui, sans-serif";
+        ctx.fillText(String(v).slice(0, 38), 45, y);
+        y += 56;
+      });
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#16a34a";
+      ctx.font = "bold 21px system-ui, sans-serif";
+      ctx.fillText("شكراً لثقتكم بنا ✓", canvas.width / 2, canvas.height - 42);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    function openReceiptModal(item) {
+      currentReceiptUrl = generateReceiptDataUrl(item);
+      document.getElementById("receiptImg").src = currentReceiptUrl;
+      document.getElementById("downloadReceiptLink").href = currentReceiptUrl;
+      document.getElementById("receiptModal").classList.add("open");
+    }
+
+    document.getElementById("closeReceiptBtn").onclick = () => {
+      document.getElementById("receiptModal").classList.remove("open");
+    };
+    document.getElementById("receiptModal").onclick = (e) => {
+      if (e.target.id === "receiptModal") document.getElementById("receiptModal").classList.remove("open");
+    };
+    document.getElementById("shareReceiptBtn").onclick = async () => {
+      if (!currentReceiptUrl) return;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      try {
+        const blob = await (await fetch(currentReceiptUrl)).blob();
+        if (isMobile && navigator.share) {
+          const file = new File([blob], "receipt.png", { type: "image/png" });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: "وصل تأكيد حجز" });
+            return;
+          }
+        }
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          showToast("تم نسخ الوصل! الصقه مباشرة بالواتساب");
+          return;
+        }
+      } catch (err) { if (err && err.name === "AbortError") return; }
+      document.getElementById("downloadReceiptLink").click();
+    };
+
+    document.getElementById("archAllDoneBtn").onclick = async () => {
+      const doneItems = allBookings.filter(x => x.status === "done");
+      if (!doneItems.length) return;
+      if (!confirm(`هل تريد نقل جميع الطلبات المنجزة (${doneItems.length} طلب) إلى الأرشيف دفعة واحدة؟`)) return;
+      const btn = document.getElementById("archAllDoneBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري الأرشفة...";
+      try {
+        await Promise.all(doneItems.map(x => updateDoc(doc(db, "bookings", x.id), { archived: true })));
+        showToast(`تمت أرشفة ${doneItems.length} طلب!`);
+      } catch {
+        showToast("تعذرت أرشفة بعض الطلبات", true);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
     function render() {
       const q = searchInput.value.trim().toLowerCase();
-      document.getElementById("cAll").textContent = allBookings.length;
-      document.getElementById("cWork").textContent = allBookings.filter(x => x.status !== "done").length;
-      document.getElementById("cDone").textContent = allBookings.filter(x => x.status === "done").length;
+      const doneList = allBookings.filter(x => x.status === "done");
+      const workingList = allBookings.filter(x => x.status !== "done" && x.status !== "returned");
+      const retList = allBookings.filter(x => x.status === "returned");
+
+      document.getElementById("cAll").textContent = allBookings.filter(x => x.status !== "returned").length;
+      document.getElementById("cWork").textContent = workingList.length;
+      document.getElementById("cDone").textContent = doneList.length;
+      document.getElementById("cRet").textContent = retList.length;
+
+      const archAllBtn = document.getElementById("archAllDoneBtn");
+      if (doneList.length > 0) {
+        archAllBtn.style.display = "inline-block";
+        archAllBtn.textContent = `📦 أرشفة كل المنجز (${doneList.length})`;
+      } else {
+        archAllBtn.style.display = "none";
+      }
 
       const filtered = allBookings.filter(item => {
-        const matchStatus = currentFilter === "all" || (currentFilter === "done" && item.status === "done") || (currentFilter === "working" && item.status !== "done");
+        const matchStatus =
+          (currentFilter === "all" && item.status !== "returned") ||
+          (currentFilter === "done" && item.status === "done") ||
+          (currentFilter === "working" && item.status !== "done" && item.status !== "returned") ||
+          (currentFilter === "returned" && item.status === "returned");
         const matchSearch = !q || (item.customerName || "").toLowerCase().includes(q) || (item.phone || "").toLowerCase().includes(q);
         return matchStatus && matchSearch;
       });
@@ -435,7 +638,13 @@
         const noteText = (item.notes || "").trim();
         const shipDisplay = formatShipDay(item.deliveryDate, item.createdAt);
         const isEditing = editingId === item.id;
-        const card = document.createElement("div"); card.className = "card" + (item.status === "done" ? " done" : "");
+        const isReturned = item.status === "returned";
+        const hasPrevReturn = !isReturned && normPhone(item.phone) && returnedPhones.has(normPhone(item.phone));
+
+        const card = document.createElement("div");
+        card.className = "card" + (item.status === "done" ? " done" : "") + (isReturned ? " returned" : "");
+        const badgeText = isReturned ? "راجع" : (item.status === "done" ? "تم الإنجاز" : "تحت العمل");
+
         card.innerHTML = `
           <div class="card-top">
             <div class="name-row">
@@ -447,8 +656,9 @@
                 <option value="واتساب" ${normSource === "واتساب" ? "selected" : ""}>واتساب</option>
                 <option value="فيس" ${normSource === "فيس" ? "selected" : ""}>فيسبوك</option>
               </select>
+              ${hasPrevReturn ? `<span class="return-warn">⚠️ عنده راجع سابقاً</span>` : ""}
             </div>
-            <span class="status-badge">${item.status === "done" ? "تم الإنجاز" : "تحت العمل"}</span>
+            <span class="status-badge">${badgeText}</span>
           </div>
           <div class="info-grid">
             <div class="info-item"><b>الهاتف:</b> ${esc(item.phone || "—")}</div>
@@ -503,6 +713,10 @@
                 <label>تاريخ التسليم</label>
                 <input type="text" class="ed-date" value="${esc(item.deliveryDate || "")}" placeholder="مثال: 3 ايام" />
               </div>
+              <div class="edit-field">
+                <label>أجرة العامل (اختياري)</label>
+                <input type="number" class="ed-wage" value="${esc(item.workerWage ?? "")}" placeholder="الافتراضي من الحسابات" />
+              </div>
               <div class="edit-field" style="grid-column: 1 / -1;">
                 <label>العنوان</label>
                 <input type="text" class="ed-addr" value="${esc(item.address || "")}" />
@@ -537,6 +751,8 @@
         saveEditBtn.onclick = async () => {
           saveEditBtn.disabled = true;
           saveEditBtn.textContent = "جاري الحفظ...";
+          const wageRaw = card.querySelector(".ed-wage").value.trim();
+          const workerWage = wageRaw === "" ? null : Math.max(0, Math.round(Number(wageRaw) || 0));
           try {
             await updateDoc(doc(db, "bookings", item.id), {
               customerName: card.querySelector(".ed-name").value.trim() || "زبون",
@@ -547,7 +763,8 @@
               color: card.querySelector(".ed-color").value.trim(),
               price: card.querySelector(".ed-price").value.trim(),
               deliveryDate: card.querySelector(".ed-date").value.trim(),
-              address: card.querySelector(".ed-addr").value.trim()
+              address: card.querySelector(".ed-addr").value.trim(),
+              workerWage
             });
             editingId = null;
             showToast("تم حفظ التعديلات بنجاح!");
@@ -618,10 +835,24 @@
           editBox.classList.toggle("open", editingId === item.id);
         };
 
+        const btnReceipt = document.createElement("button"); btnReceipt.className = "btn-receipt"; btnReceipt.textContent = "🧾 وصل صورة";
+        btnReceipt.onclick = () => openReceiptModal(item);
+
         const btnWa = document.createElement("button"); btnWa.className = "btn-wa"; btnWa.textContent = "إرسال النص لرقم الزبون";
         btnWa.onclick = () => sendCompletionWhatsApp(item);
 
-        btns.append(btnWork, btnDone, btnEdit, btnWa);
+        btns.append(btnWork, btnDone, btnEdit, btnReceipt, btnWa);
+
+        if (!isReturned) {
+          const btnRet = document.createElement("button"); btnRet.className = "btn-return"; btnRet.textContent = "↩️ راجع";
+          btnRet.onclick = async () => {
+            if (!confirm("تأكيد تسجيل الطلب كـ راجع؟ (سيتم إرجاع المواد للمخزن وإزالته من الأرباح مع حفظ رقم الزبون للتنبيه)")) return;
+            btnRet.disabled = true;
+            try { await setBookingReturned(item.id); showToast("تم تسجيل الطلب كـ راجع"); }
+            catch { showToast("تعذر التحديث", true); btnRet.disabled = false; }
+          };
+          btns.appendChild(btnRet);
+        }
 
         if (item.status === "done") {
           const btnArch = document.createElement("button"); btnArch.className = "btn-arch"; btnArch.textContent = "📦 أرشفة";

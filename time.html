@@ -473,7 +473,7 @@
 
           const item = allBookings.find(x => x.id === id);
           if (item) item.cutDot = nextVal;
-          const curWorking = allBookings.filter(b => b.archived !== true && !isBookingDone(b));
+          const curWorking = allBookings.filter(b => b.archived !== true && b.status !== "returned" && !isBookingDone(b));
           cutSummaryCount.textContent = `${curWorking.filter(b => Boolean(b.cutDot)).length}/${curWorking.length}`;
 
           try {
@@ -491,7 +491,7 @@
       const container = document.getElementById("cardsList");
       const now = Date.now();
 
-      const active = allBookings.filter(b => b.archived !== true);
+      const active = allBookings.filter(b => b.archived !== true && b.status !== "returned");
       const workingList = active.filter(b => !isBookingDone(b));
       const doneList = active.filter(b => isBookingDone(b));
       document.getElementById("cntWorking").textContent = workingList.length;

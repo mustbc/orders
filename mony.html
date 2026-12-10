@@ -108,6 +108,7 @@
     .card.cost-in { border-right-color: #0d9488; }
     .card.wholesale { border-right-color: #d97706; }
     .card.extra { border-right-color: #7c3aed; }
+    .card.worker { border-right-color: #ea580c; background: #fff7ed; }
 
     .card-title {
       font-size: 13px;
@@ -123,11 +124,31 @@
     .card.profit .card-value { color: #065f46; }
     .card.capital .card-value { color: #075985; }
     .card.capital.negative .card-value { color: #991b1b; }
+    .card.worker .card-value { color: #9a3412; }
     .card-sub {
       font-size: 11.5px;
       color: #6b7280;
       margin-top: 5px;
       line-height: 1.4;
+    }
+    .worker-rate-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: #7c2d12;
+      font-weight: 700;
+    }
+    .worker-rate-input {
+      width: 90px;
+      padding: 4px 6px;
+      border: 1px solid #fdba74;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+      background: #fff;
     }
 
     .section {
@@ -161,6 +182,7 @@
     .badge-extra { background: #ede9fe; color: #5b21b6; }
     .badge-done { background: #d1fae5; color: #065f46; }
     .badge-arch { background: #e5e7eb; color: #374151; }
+    .badge-ret { background: #fee2e2; color: #991b1b; }
 
     .delivery-input {
       width: 82px;
@@ -301,11 +323,22 @@
           <div class="card-value" id="extraVal">0 د.ع</div>
           <div class="card-sub">لاصق، صبغ ميدو، قطن، برينة وغيرها</div>
         </div>
+
+        <div class="card worker">
+          <div class="card-title">👷 أجرة العامل (النجار)</div>
+          <div class="card-value" id="workerTotalVal">0 د.ع</div>
+          <div class="worker-rate-row">
+            <span>أجرة القطعة:</span>
+            <input type="number" id="workerRateInput" class="worker-rate-input" min="0" step="500" value="0" />
+          </div>
+          <div class="card-sub" id="afterWorkerSub">الصافي بعد الأجرة: 0 د.ع</div>
+        </div>
       </div>
 
       <div class="section">
         <div class="section-header">
           <h2>🧾 سجل المبيعات المنجزة (الفعلي + المؤرشف)</h2>
+          <span id="returnedBadge" class="badge badge-ret" style="display:none;"></span>
         </div>
         <div class="table-wrap">
           <table>
@@ -462,6 +495,19 @@
         .replace(/"/g, "&quot;");
     }
 
+    document.getElementById("workerRateInput").addEventListener("change", async (e) => {
+      const rate = Math.max(0, Math.round(Number(normalizeDigits(e.target.value)) || 0));
+      e.target.disabled = true;
+      try {
+        await setDoc(doc(db, "workshop", "accounting"), { workerRate: rate }, { merge: true });
+        await loadData();
+      } catch (err) {
+        alert("تعذر حفظ أجرة العامل: " + err.message);
+      } finally {
+        e.target.disabled = false;
+      }
+    });
+
     document.getElementById("copySummaryBtn").addEventListener("click", async () => {
       if (!latestSummary) return;
       const s = latestSummary;
@@ -469,7 +515,10 @@
         `📊 ملخص الحسابات (${fmtDate(Date.now())})`,
         s.resetMs ? `• بداية الفترة: ${fmtDate(s.resetMs)}` : "",
         `• عدد الطلبات المنجزة: ${s.ordersCount}`,
+        s.returnedCount ? `• الطلبات الراجعة (مستبعدة): ${s.returnedCount}` : "",
         `• الربح الصافي: ${fmtIQD(s.pureProfit)}`,
+        s.workerTotal ? `• أجرة العامل: ${fmtIQD(s.workerTotal)}` : "",
+        s.workerTotal ? `• الصافي بعد أجرة العامل: ${fmtIQD(s.pureProfit - s.workerTotal)}` : "",
         `• رصيد رأس المال: ${fmtIQD(s.capitalBalance)}`,
         `• مبيعات الستاندات (بدون نقل): ${fmtIQD(s.netSales)}`,
         `• أجور النقل: ${fmtIQD(s.totalDelivery)}`,
@@ -560,16 +609,25 @@
           getDocs(collection(db, "capital_additions"))
         ]);
 
-        const resetAt = accSnap.exists() ? accSnap.data().resetAt : null;
+        const accData = accSnap.exists() ? accSnap.data() : {};
+        const resetAt = accData.resetAt || null;
         const resetMs = toMillis(resetAt);
+        const defaultWorkerRate = Number(accData.workerRate || 0);
+        document.getElementById("workerRateInput").value = defaultWorkerRate;
 
         document.getElementById("resetDateNote").textContent = resetMs
           ? `آخر تصفير: ${fmtDate(resetMs)}`
           : "";
 
         const doneBookings = [];
+        let returnedCount = 0;
         bookingsSnap.forEach(docSnap => {
           const d = docSnap.data();
+          if (d.status === "returned") {
+            const itemMs = toMillis(d.returnedAt || d.updatedAt || d.createdAt);
+            if (!resetMs || itemMs >= resetMs) returnedCount++;
+            return;
+          }
           if (d.status === "done") {
             const itemMs = toMillis(d.doneAt || d.updatedAt || d.createdAt);
             if (!resetMs || itemMs >= resetMs) {
@@ -577,6 +635,14 @@
             }
           }
         });
+
+        const retBadge = document.getElementById("returnedBadge");
+        if (returnedCount > 0) {
+          retBadge.style.display = "inline-block";
+          retBadge.textContent = `↩️ طلبات راجعة مستبعدة: ${returnedCount}`;
+        } else {
+          retBadge.style.display = "none";
+        }
 
         const purchases = [];
         purchasesSnap.forEach(docSnap => {
@@ -613,6 +679,7 @@
         let netSales = 0;
         let totalMatCost = 0;
         let pureProfit = 0;
+        let workerTotal = 0;
 
         const salesRows = doneBookings.map(b => {
           const stand = resolveStand(b);
@@ -625,12 +692,16 @@
           const standSellNet = Math.max(0, totalWithDelivery - deliveryFee);
           const matCost = stand.matCost;
           const profit = standSellNet - matCost;
+          const wage = (b.workerWage !== undefined && b.workerWage !== null)
+            ? Number(b.workerWage)
+            : defaultWorkerRate;
 
           grossSales += totalWithDelivery;
           totalDelivery += deliveryFee;
           netSales += standSellNet;
           totalMatCost += matCost;
           pureProfit += profit;
+          workerTotal += wage;
 
           const archBadge = b.archived ? `<span class="badge badge-arch">مؤرشف</span>` : `<span class="badge badge-done">منجز</span>`;
           const dateVal = b.doneAt || b.updatedAt || b.createdAt;
@@ -691,7 +762,9 @@
         latestSummary = {
           resetMs,
           ordersCount: doneBookings.length,
+          returnedCount,
           pureProfit,
+          workerTotal,
           capitalBalance,
           netSales,
           totalDelivery,
@@ -718,6 +791,8 @@
         document.getElementById("totalMatCostVal").textContent = fmtIQD(totalMatCost);
         document.getElementById("wholesaleVal").textContent = fmtIQD(wholesaleTotal);
         document.getElementById("extraVal").textContent = fmtIQD(extraTotal);
+        document.getElementById("workerTotalVal").textContent = fmtIQD(workerTotal);
+        document.getElementById("afterWorkerSub").textContent = `الصافي بعد الأجرة: ${fmtIQD(pureProfit - workerTotal)}`;
 
         const salesTbody = document.getElementById("salesTbody");
         salesTbody.innerHTML =

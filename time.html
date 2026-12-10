@@ -18,6 +18,76 @@
     .add-btn.purple { background: #7c3aed; }
     .add-btn.gray { background: #475569; }
 
+    .cut-box {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .cut-box-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #1e293b;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cut-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cut-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      cursor: pointer;
+      user-select: none;
+    }
+    .cut-chip.done {
+      background: #f0fdf4;
+      border-color: #16a34a;
+    }
+    .cut-square {
+      width: 16px;
+      height: 16px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 4px;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .cut-chip.done .cut-square {
+      border-color: #16a34a;
+    }
+    .cut-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #16a34a;
+      display: none;
+    }
+    .cut-chip.done .cut-dot {
+      display: block;
+    }
+    .cut-shelves {
+      color: #475569;
+      font-weight: 600;
+      font-size: 11.5px;
+    }
+
     .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .tab { border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -169,6 +239,14 @@
       </div>
     </div>
 
+    <div class="cut-box" id="cutBox" style="display:none;">
+      <div class="cut-box-title">
+        <span>✂️ قياسات الكص (تحت العمل)</span>
+        <span id="cutSummaryCount" style="color:#64748b; font-weight:700;"></span>
+      </div>
+      <div class="cut-list" id="cutList"></div>
+    </div>
+
     <div class="controls">
       <div class="tabs">
         <button class="tab active" data-filter="تحت العمل">تحت العمل (<span id="cntWorking">0</span>)</button>
@@ -294,10 +372,25 @@
       };
     }
 
+    function formatShortDims(b) {
+      const l = b.lengthCm || "";
+      const w = b.widthCm || "";
+      if (l && w) return `${l}×${w}`;
+      if (w) return `عرض ${w}`;
+      if (l) return `طول ${l}`;
+      return "بدون قياس";
+    }
+
+    function formatShortShelves(b) {
+      if (Number(b.shelves) === 2 || b.shelves === "رفين") return "رفين";
+      if (Number(b.shelves) === 1 || b.shelves === "رف واحد") return "رف واحد";
+      return b.shelves ? String(b.shelves) : "";
+    }
+
     function formatStandSize(b) {
       const l = b.lengthCm || "";
       const w = b.widthCm || "";
-      const sh = Number(b.shelves) === 2 ? "رفين" : (Number(b.shelves) === 1 ? "رف واحد" : (b.shelves ? `${b.shelves}` : ""));
+      const sh = formatShortShelves(b);
       let size = "";
       if (l && w) size = `${l} × ${w} سم`;
       else if (w) size = `عرض ${w} سم`;
@@ -334,16 +427,71 @@
       return b.status === "done" || b.status === "تم الإنجاز";
     }
 
+    function renderCutSummary(workingList) {
+      const cutBox = document.getElementById("cutBox");
+      const cutList = document.getElementById("cutList");
+      const cutSummaryCount = document.getElementById("cutSummaryCount");
+
+      if (!workingList.length) {
+        cutBox.style.display = "none";
+        return;
+      }
+
+      cutBox.style.display = "block";
+      const doneDots = workingList.filter(b => Boolean(b.cutDot)).length;
+      cutSummaryCount.textContent = `${doneDots}/${workingList.length}`;
+
+      const sorted = [...workingList].map(b => {
+        const info = parseDeliveryTarget(b.deliveryDate, b.createdAt);
+        return { ...b, targetMs: info.targetMs };
+      }).sort((a, b) => {
+        if (a.targetMs === null && b.targetMs === null) return 0;
+        if (a.targetMs === null) return 1;
+        if (b.targetMs === null) return -1;
+        return a.targetMs - b.targetMs;
+      });
+
+      cutList.innerHTML = sorted.map(b => {
+        const dims = escapeHtml(formatShortDims(b));
+        const sh = escapeHtml(formatShortShelves(b));
+        const isDot = Boolean(b.cutDot);
+        return `
+          <div class="cut-chip ${isDot ? "done" : ""}" data-id="${escapeHtml(b.id)}" data-dot="${isDot ? "1" : "0"}">
+            <span class="cut-square"><span class="cut-dot"></span></span>
+            <span>${dims}</span>
+            ${sh ? `<span class="cut-shelves">(${sh})</span>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      cutList.querySelectorAll(".cut-chip").forEach(chip => {
+        chip.addEventListener("click", async () => {
+          const id = chip.dataset.id;
+          const nextVal = chip.dataset.dot !== "1";
+          chip.dataset.dot = nextVal ? "1" : "0";
+          chip.classList.toggle("done", nextVal);
+          try {
+            await updateDoc(doc(db, "bookings", id), { cutDot: nextVal });
+          } catch {
+            chip.dataset.dot = nextVal ? "0" : "1";
+            chip.classList.toggle("done", !nextVal);
+          }
+        });
+      });
+    }
+
     function renderCards() {
       const container = document.getElementById("cardsList");
       const now = Date.now();
 
       const active = allBookings.filter(b => b.archived !== true);
-      const workingCount = active.filter(b => !isBookingDone(b)).length;
-      const doneCount = active.filter(b => isBookingDone(b)).length;
-      document.getElementById("cntWorking").textContent = workingCount;
-      document.getElementById("cntDone").textContent = doneCount;
+      const workingList = active.filter(b => !isBookingDone(b));
+      const doneList = active.filter(b => isBookingDone(b));
+      document.getElementById("cntWorking").textContent = workingList.length;
+      document.getElementById("cntDone").textContent = doneList.length;
       document.getElementById("cntAll").textContent = active.length;
+
+      renderCutSummary(workingList);
 
       let filtered = active.filter(b => {
         const done = isBookingDone(b);

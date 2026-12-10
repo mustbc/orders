@@ -62,6 +62,17 @@
       font-size: 12px;
       color: #6b7280;
     }
+    .btn-copy-summary {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-copy-summary:hover { background: #1e293b; }
     .btn-reset-all {
       background: #dc2626;
       color: #fff;
@@ -240,6 +251,7 @@
       <h1>💰 الحسابات والأرباح</h1>
       <div class="reset-wrap">
         <span id="resetDateNote" class="reset-note"></span>
+        <button id="copySummaryBtn" class="btn-copy-summary">📄 نسخ ملخص الحسابات</button>
         <button id="resetAllAccountingBtn" class="btn-reset-all">🔄 تصفير الحسابات</button>
       </div>
     </div>
@@ -366,6 +378,7 @@
     };
 
     let currentPurchaseIds = [];
+    let latestSummary = null;
 
     function fmtIQD(n) {
       return Number(n || 0).toLocaleString("en-US") + " د.ع";
@@ -448,6 +461,33 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
+
+    document.getElementById("copySummaryBtn").addEventListener("click", async () => {
+      if (!latestSummary) return;
+      const s = latestSummary;
+      const lines = [
+        `📊 ملخص الحسابات (${fmtDate(Date.now())})`,
+        s.resetMs ? `• بداية الفترة: ${fmtDate(s.resetMs)}` : "",
+        `• عدد الطلبات المنجزة: ${s.ordersCount}`,
+        `• الربح الصافي: ${fmtIQD(s.pureProfit)}`,
+        `• رصيد رأس المال: ${fmtIQD(s.capitalBalance)}`,
+        `• مبيعات الستاندات (بدون نقل): ${fmtIQD(s.netSales)}`,
+        `• أجور النقل: ${fmtIQD(s.totalDelivery)}`,
+        `• رأس المال الداخل (الكلف): ${fmtIQD(s.totalMatCost)}`,
+        s.capitalAdditionsTotal ? `• إضافات خارجية لرأس المال: ${fmtIQD(s.capitalAdditionsTotal)}` : "",
+        `• المشتريات الأساسية: ${fmtIQD(s.wholesaleTotal)}`,
+        `• النثرية والإضافية: ${fmtIQD(s.extraTotal)}`
+      ].filter(Boolean).join("\n");
+
+      const btn = document.getElementById("copySummaryBtn");
+      try {
+        await navigator.clipboard.writeText(lines);
+        btn.textContent = "✅ تم النسخ!";
+        setTimeout(() => { btn.textContent = "📄 نسخ ملخص الحسابات"; }, 2500);
+      } catch {
+        alert("تعذر النسخ التلقائي:\n\n" + lines);
+      }
+    });
 
     document.getElementById("resetAllAccountingBtn").addEventListener("click", async () => {
       const ok = confirm(
@@ -597,7 +637,7 @@
 
           return `
             <tr>
-              <td>${esc(b.name || "بدون اسم")} ${archBadge}</td>
+              <td>${esc(b.customerName || b.name || "بدون اسم")} ${archBadge}</td>
               <td>${esc(stand.label)}${b.color ? " (" + esc(b.color) + ")" : ""}</td>
               <td>${fmtIQD(totalWithDelivery)}</td>
               <td>
@@ -647,6 +687,19 @@
 
         const totalSpent = wholesaleTotal + extraTotal;
         const capitalBalance = totalMatCost + capitalAdditionsTotal - totalSpent;
+
+        latestSummary = {
+          resetMs,
+          ordersCount: doneBookings.length,
+          pureProfit,
+          capitalBalance,
+          netSales,
+          totalDelivery,
+          totalMatCost,
+          capitalAdditionsTotal,
+          wholesaleTotal,
+          extraTotal
+        };
 
         const capitalCard = document.getElementById("capitalCard");
         capitalCard.classList.toggle("negative", capitalBalance < 0);

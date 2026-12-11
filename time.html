@@ -202,17 +202,43 @@
     }
     .piece-pill {
       background: #ffffff;
-      border: 1px solid #cbd5e1;
+      border: 1.5px solid #cbd5e1;
       border-radius: 7px;
-      padding: 4px 8px;
+      padding: 5px 9px;
       font-weight: 800;
       color: #0f172a;
       font-size: 12px;
       direction: ltr;
+      transition: 0.15s;
     }
     .piece-pill span {
       color: #2563eb;
     }
+    .piece-pill.clickable {
+      cursor: pointer;
+      user-select: none;
+    }
+    .piece-pill.done {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+    }
+    .piece-pill.done span {
+      color: #15803d;
+    }
+    .wood-calc {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .wood-calc .warn { color: #dc2626; }
+    .wood-calc .ok { color: #166534; }
 
     .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -411,6 +437,7 @@
     const db = getFirestore(app);
 
     let allBookings = [];
+    let warehouseWoodCm = null;
     let currentFilter = "تحت العمل";
     let searchQuery = "";
     let selectedCutMode = ""; // "" | "total" | bookingId
@@ -442,6 +469,28 @@
       return [...map.entries()]
         .sort((a, b) => b[0] - a[0])
         .map(([len, qty]) => ({ len, qty }));
+    }
+
+    function packBoards400(pieces) {
+      const items = [];
+      let totalCm = 0;
+      pieces.forEach(p => {
+        totalCm += p.len * p.qty;
+        for (let i = 0; i < p.qty; i++) items.push(p.len);
+      });
+      items.sort((a, b) => b - a);
+      const boards = [];
+      items.forEach(len => {
+        if (len > 400) {
+          boards.push(0);
+          return;
+        }
+        const idx = boards.findIndex(rem => rem >= len);
+        if (idx !== -1) boards[idx] -= len;
+        else boards.push(400 - len);
+      });
+      const lastRem = boards.length ? boards[boards.length - 1] : 0;
+      return { totalCm, boardCount: boards.length, lastRem };
     }
 
     const WORK_STEPS = [
@@ -666,16 +715,46 @@
             totals.set(p.len, (totals.get(p.len) || 0) + p.qty);
           });
         });
-        const sortedTotals = [...totals.entries()].sort((a, b) => b[0] - a[0]);
+        const sortedTotals = [...totals.entries()].sort((a, b) => b[0] - a[0]).map(([len, qty]) => ({ len, qty }));
+        const packPending = packBoards400(sortedTotals);
+
+        const allWorkingTotals = new Map();
+        workingList.forEach(b => {
+          getCutPieces(b).forEach(p => {
+            allWorkingTotals.set(p.len, (allWorkingTotals.get(p.len) || 0) + p.qty);
+          });
+        });
+        const packAllWorking = packBoards400([...allWorkingTotals.entries()].map(([len, qty]) => ({ len, qty })));
+
+        let stockHtml = "";
+        if (warehouseWoodCm !== null) {
+          const stockBoards = (warehouseWoodCm / 400).toFixed(1).replace(/\.0$/, "");
+          const remCm = warehouseWoodCm - packAllWorking.totalCm;
+          const remBoards = (Math.abs(remCm) / 400).toFixed(1).replace(/\.0$/, "");
+          if (remCm >= 0) {
+            stockHtml = `<div class="ok">📦 بالمخزن: ${warehouseWoodCm.toLocaleString()} سم (${stockBoards} خشبة) ← المتبقي بعد كل تحت العمل: ${remCm.toLocaleString()} سم (${remBoards} خشبة)</div>`;
+          } else {
+            stockHtml = `<div class="warn">⚠️ بالمخزن: ${warehouseWoodCm.toLocaleString()} سم (${stockBoards} خشبة) ← نقص بمقدار ${Math.abs(remCm).toLocaleString()} سم (${remBoards} خشبة)</div>`;
+          }
+        }
+
         if (!sortedTotals.length) {
-          drawer.innerHTML = `<div class="cut-drawer-head"><span>📊 مجموع المتبقي للكص</span></div><div>كل القياسات مكتملة (أخضر) ✅</div>`;
+          drawer.innerHTML = `
+            <div class="cut-drawer-head"><span>📊 مجموع المتبقي للكص</span></div>
+            <div>كل القياسات مكتملة (أخضر) ✅</div>
+            ${stockHtml ? `<div class="wood-calc">${stockHtml}</div>` : ""}
+          `;
         } else {
           drawer.innerHTML = `
             <div class="cut-drawer-head">
               <span>📊 مجموع المتبقي للكص (${pending.length} طلب)</span>
             </div>
             <div class="cut-pieces">
-              ${sortedTotals.map(([len, qty]) => `<span class="piece-pill">${len} سم <span>×${qty}</span></span>`).join("")}
+              ${sortedTotals.map(p => `<span class="piece-pill">${p.len} سم <span>×${p.qty}</span></span>`).join("")}
+            </div>
+            <div class="wood-calc">
+              <div>🪵 المطلوب للكص: ${packPending.totalCm.toLocaleString()} سم ← يحتاج <b>${packPending.boardCount} خشبة</b> أم 400 سم (يزود من الأخيرة ${packPending.lastRem} سم)</div>
+              ${stockHtml}
             </div>
           `;
         }
@@ -691,6 +770,8 @@
         return;
       }
       const pieces = getCutPieces(item);
+      const packOne = packBoards400(pieces);
+      const donePieces = item.cutPiecesDone || {};
       const label = `${formatShortDims(item)} ${formatShortShelves(item) ? `(${formatShortShelves(item)})` : ""} — ${item.customerName || item.name || "زبون"}`;
       drawer.innerHTML = `
         <div class="cut-drawer-head">
@@ -698,11 +779,33 @@
         </div>
         <div class="cut-pieces">
           ${pieces.length
-            ? pieces.map(p => `<span class="piece-pill">${p.len} سم <span>×${p.qty}</span></span>`).join("")
+            ? pieces.map(p => {
+                const isDone = Boolean(donePieces[String(p.len)]);
+                return `<span class="piece-pill clickable ${isDone ? "done" : ""}" data-len="${p.len}">${p.len} سم <span>×${p.qty}</span></span>`;
+              }).join("")
             : `<span>لا يوجد عرض محدد لحساب التفصال</span>`
           }
         </div>
+        ${pieces.length ? `<div class="wood-calc"><div>🪵 المجموع: ${packOne.totalCm} سم (${packOne.boardCount} خشبة أم 400 سم — يزود من الأخيرة ${packOne.lastRem} سم)</div></div>` : ""}
       `;
+
+      drawer.querySelectorAll(".piece-pill.clickable").forEach(pill => {
+        pill.addEventListener("click", async () => {
+          const lenKey = pill.dataset.len;
+          const prevVal = Boolean((item.cutPiecesDone || {})[lenKey]);
+          const nextVal = !prevVal;
+          pill.classList.toggle("done", nextVal);
+          if (!item.cutPiecesDone) item.cutPiecesDone = {};
+          item.cutPiecesDone[lenKey] = nextVal;
+          try {
+            await updateDoc(doc(db, "bookings", item.id), { [`cutPiecesDone.${lenKey}`]: nextVal });
+          } catch {
+            pill.classList.toggle("done", prevVal);
+            item.cutPiecesDone[lenKey] = prevVal;
+          }
+        });
+      });
+
       drawer.classList.add("open");
     }
 
@@ -960,6 +1063,14 @@
     onSnapshot(collection(db, "bookings"), snapshot => {
       allBookings = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
       renderCards();
+    });
+
+    onSnapshot(doc(db, "workshop", "inventory_qty"), snap => {
+      warehouseWoodCm = snap.exists() ? Number(snap.data().woodCm || 0) : 0;
+      if (selectedCutMode === "total") {
+        const curWorking = allBookings.filter(b => b.archived !== true && b.status !== "returned" && !isBookingDone(b));
+        renderCutDrawer(curWorking);
+      }
     });
 
     setInterval(updateTimersOnly, 1000);

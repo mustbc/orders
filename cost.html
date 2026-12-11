@@ -235,6 +235,10 @@
     const settingsDocRef = doc(db, "workshop", "settings");
     const MAT_KEYS = ["woodCm", "damlookMl", "sealerMl", "glovesPairs", "sandpaperPcs", "thinnerUnits", "screwsUnits", "nylonUnits"];
 
+    const RECEIPT_LOGO_URI = "data:image/webp;base64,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";
+    const receiptLogoImg = new Image();
+    receiptLogoImg.src = RECEIPT_LOGO_URI;
+
     const BASE_COLORS = ["جوزي طوخ", "508 فاتح", "508 طوخ", "دملوك", "برتقالي", "بدون لون"];
     function updateColorsDatalist(custom = []) {
       const list = [...new Set([...BASE_COLORS, ...custom])];
@@ -531,7 +535,10 @@
       return new Blob([arr], { type: mime });
     }
 
-    function generateReceiptDataUrl(item) {
+    async function generateReceiptDataUrl(item) {
+      if (!receiptLogoImg.complete) {
+        await new Promise(res => { receiptLogoImg.onload = res; receiptLogoImg.onerror = res; });
+      }
       const canvas = document.createElement("canvas");
       canvas.width = 760;
       const rows = [
@@ -546,55 +553,92 @@
       ];
       if (item.notes) rows.push(["ملاحظات:", item.notes]);
 
-      canvas.height = 175 + rows.length * 56 + 60;
+      const headerH = 195;
+      const rowH = 56;
+      const startY = headerH + 48;
+      canvas.height = startY + rows.length * rowH + 62;
       const ctx = canvas.getContext("2d");
+
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(0, 0, canvas.width, 125);
+      ctx.fillStyle = "#16393f";
+      ctx.fillRect(0, 0, canvas.width, headerH);
+
+      ctx.fillStyle = "#d99b26";
+      ctx.fillRect(0, headerH, canvas.width, 5);
+
+      const logoSize = 94;
+      const logoCx = canvas.width / 2;
+      const logoCy = 68;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(logoCx, logoCy, logoSize / 2 + 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#d99b26";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(logoCx, logoCy, logoSize / 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(receiptLogoImg, logoCx - logoSize / 2, logoCy - logoSize / 2, logoSize, logoSize);
+      ctx.restore();
 
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "center";
-      ctx.font = "bold 34px system-ui, sans-serif";
-      ctx.fillText("وصل تأكيد حجز", canvas.width / 2, 58);
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "600 20px system-ui, sans-serif";
-      ctx.fillText(new Date().toLocaleDateString("ar-IQ"), canvas.width / 2, 98);
+      ctx.font = "bold 30px system-ui, sans-serif";
+      ctx.fillText("وصل تأكيد حجز", canvas.width / 2, 152);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "600 18px system-ui, sans-serif";
+      ctx.fillText(new Date().toLocaleDateString("ar-IQ"), canvas.width / 2, 180);
 
-      let y = 175;
+      let y = startY;
       rows.forEach(([k, v], idx) => {
-        if (idx % 2 === 0) {
+        const isPrice = k.includes("السعر");
+        if (isPrice) {
+          ctx.fillStyle = "#fffbeb";
+          ctx.fillRect(28, y - 36, canvas.width - 56, 50);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(28, y - 36, canvas.width - 56, 50);
+        } else if (idx % 2 === 0) {
           ctx.fillStyle = "#f8fafc";
           ctx.fillRect(28, y - 36, canvas.width - 56, 50);
         }
+
+        ctx.fillStyle = isPrice ? "#d99b26" : "#16393f";
+        ctx.beginPath();
+        ctx.arc(canvas.width - 42, y - 7, 4, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.textAlign = "right";
-        ctx.fillStyle = "#475569";
-        ctx.font = "bold 22px system-ui, sans-serif";
-        ctx.fillText(k, canvas.width - 45, y);
+        ctx.fillStyle = isPrice ? "#92400e" : "#475569";
+        ctx.font = "bold 21px system-ui, sans-serif";
+        ctx.fillText(k, canvas.width - 56, y);
 
         ctx.textAlign = "left";
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle = isPrice ? "#16393f" : "#0f172a";
         ctx.font = "bold 22px system-ui, sans-serif";
         ctx.fillText(String(v).slice(0, 38), 45, y);
-        y += 56;
+        y += rowH;
       });
 
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#16393f";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+      ctx.strokeStyle = "#d99b26";
+      ctx.lineWidth = 1.2;
       ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
 
       ctx.textAlign = "center";
-      ctx.fillStyle = "#16a34a";
+      ctx.fillStyle = "#16393f";
       ctx.font = "bold 21px system-ui, sans-serif";
-      ctx.fillText("شكراً لثقتكم بنا ✓", canvas.width / 2, canvas.height - 42);
+      ctx.fillText("شكراً لثقتكم بنا ✓", canvas.width / 2, canvas.height - 34);
 
       return canvas.toDataURL("image/png");
     }
 
-    function openReceiptModal(item) {
+    async function openReceiptModal(item) {
       currentReceiptItem = item;
-      currentReceiptUrl = generateReceiptDataUrl(item);
+      currentReceiptUrl = await generateReceiptDataUrl(item);
       document.getElementById("receiptImg").src = currentReceiptUrl;
       document.getElementById("downloadReceiptLink").href = currentReceiptUrl;
       document.getElementById("receiptModal").classList.add("open");

@@ -84,10 +84,6 @@
       cursor: pointer;
       user-select: none;
     }
-    .cut-chip.done {
-      background: #f0fdf4;
-      border-color: #16a34a;
-    }
     .cut-square {
       width: 16px;
       height: 16px;
@@ -99,18 +95,44 @@
       justify-content: center;
       flex-shrink: 0;
     }
-    .cut-chip.done .cut-square {
-      border-color: #16a34a;
-    }
     .cut-dot {
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: #16a34a;
       display: none;
     }
-    .cut-chip.done .cut-dot {
+    .cut-chip.state-red {
+      background: #fef2f2;
+      border-color: #dc2626;
+    }
+    .cut-chip.state-red .cut-square {
+      border-color: #dc2626;
+    }
+    .cut-chip.state-red .cut-dot {
       display: block;
+      background: #dc2626;
+    }
+    .cut-chip.state-yellow {
+      background: #fefce8;
+      border-color: #eab308;
+    }
+    .cut-chip.state-yellow .cut-square {
+      border-color: #eab308;
+    }
+    .cut-chip.state-yellow .cut-dot {
+      display: block;
+      background: #eab308;
+    }
+    .cut-chip.state-green {
+      background: #f0fdf4;
+      border-color: #16a34a;
+    }
+    .cut-chip.state-green .cut-square {
+      border-color: #16a34a;
+    }
+    .cut-chip.state-green .cut-dot {
+      display: block;
+      background: #16a34a;
     }
     .cut-shelves {
       color: #475569;
@@ -314,6 +336,13 @@
     let currentFilter = "تحت العمل";
     let searchQuery = "";
 
+    const CUT_STATES = ["", "red", "yellow", "green"];
+    function getCutState(b) {
+      if (b.cutDot === true || b.cutDot === "green") return "green";
+      if (b.cutDot === "red" || b.cutDot === "yellow") return b.cutDot;
+      return "";
+    }
+
     const WORK_STEPS = [
       { key: "cut", label: "كص خشب" },
       { key: "sand1", label: "تنعيم" },
@@ -507,6 +536,12 @@
       loadBar.style.display = "flex";
     }
 
+    function applyCutChipClass(chip, state) {
+      chip.classList.remove("state-red", "state-yellow", "state-green");
+      if (state) chip.classList.add(`state-${state}`);
+      chip.dataset.state = state;
+    }
+
     function renderCutSummary(workingList) {
       const cutBox = document.getElementById("cutBox");
       const cutList = document.getElementById("cutList");
@@ -518,7 +553,7 @@
       }
 
       cutBox.style.display = "block";
-      const doneDots = workingList.filter(b => Boolean(b.cutDot)).length;
+      const doneDots = workingList.filter(b => getCutState(b) === "green").length;
       cutSummaryCount.textContent = `${doneDots}/${workingList.length}`;
 
       const sorted = [...workingList].map(b => {
@@ -534,9 +569,10 @@
       cutList.innerHTML = sorted.map(b => {
         const dims = escapeHtml(formatShortDims(b));
         const sh = escapeHtml(formatShortShelves(b));
-        const isDot = Boolean(b.cutDot);
+        const st = getCutState(b);
+        const stClass = st ? `state-${st}` : "";
         return `
-          <div class="cut-chip ${isDot ? "done" : ""}" data-id="${escapeHtml(b.id)}" data-dot="${isDot ? "1" : "0"}">
+          <div class="cut-chip ${stClass}" data-id="${escapeHtml(b.id)}" data-state="${st}">
             <span class="cut-square"><span class="cut-dot"></span></span>
             <span>${dims}</span>
             ${sh ? `<span class="cut-shelves">(${sh})</span>` : ""}
@@ -547,21 +583,22 @@
       cutList.querySelectorAll(".cut-chip").forEach(chip => {
         chip.addEventListener("click", async () => {
           const id = chip.dataset.id;
-          const nextVal = chip.dataset.dot !== "1";
-          chip.dataset.dot = nextVal ? "1" : "0";
-          chip.classList.toggle("done", nextVal);
+          const prevState = chip.dataset.state || "";
+          const nextIdx = (CUT_STATES.indexOf(prevState) + 1) % CUT_STATES.length;
+          const nextState = CUT_STATES[nextIdx];
+
+          applyCutChipClass(chip, nextState);
 
           const item = allBookings.find(x => x.id === id);
-          if (item) item.cutDot = nextVal;
+          if (item) item.cutDot = nextState;
           const curWorking = allBookings.filter(b => b.archived !== true && b.status !== "returned" && !isBookingDone(b));
-          cutSummaryCount.textContent = `${curWorking.filter(b => Boolean(b.cutDot)).length}/${curWorking.length}`;
+          cutSummaryCount.textContent = `${curWorking.filter(b => getCutState(b) === "green").length}/${curWorking.length}`;
 
           try {
-            await updateDoc(doc(db, "bookings", id), { cutDot: nextVal });
+            await updateDoc(doc(db, "bookings", id), { cutDot: nextState });
           } catch {
-            chip.dataset.dot = nextVal ? "0" : "1";
-            chip.classList.toggle("done", !nextVal);
-            if (item) item.cutDot = !nextVal;
+            applyCutChipClass(chip, prevState);
+            if (item) item.cutDot = prevState;
           }
         });
       });

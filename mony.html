@@ -402,12 +402,16 @@
     const db = getFirestore(app);
 
     const STANDS = {
-      "1s_60":  { label: "رف واحد — 60 سم",  sell: 50000, matCost: 18550 },
-      "1s_75":  { label: "رف واحد — 75 سم",  sell: 60000, matCost: 19270 },
-      "1s_100": { label: "رف واحد — 100 سم", sell: 65000, matCost: 28600 },
-      "2s_60":  { label: "رفين — 60 سم",     sell: 65000, matCost: 26060 },
-      "2s_70":  { label: "رفين — 70 سم",     sell: 68000, matCost: 27560 },
-      "2s_100": { label: "رفين — 100 سم",    sell: 85000, matCost: 38510 }
+      "1s_60":  { label: "رف واحد — 60 سم",  sell: 50000, matCost: 18710, woodCm: 588 },
+      "1s_70":  { label: "رف واحد — 70 سم",  sell: 55000, matCost: 19510, woodCm: 628 },
+      "1s_75":  { label: "رف واحد — 75 سم",  sell: 60000, matCost: 19910, woodCm: 648 },
+      "1s_80":  { label: "رف واحد — 80 سم",  sell: 60000, matCost: 20310, woodCm: 668 },
+      "1s_100": { label: "رف واحد — 100 سم", sell: 65000, matCost: 25160, woodCm: 748 },
+      "2s_60":  { label: "رفين — 60 سم",     sell: 65000, matCost: 25960, woodCm: 788 },
+      "2s_70":  { label: "رفين — 70 سم",     sell: 68000, matCost: 27360, woodCm: 858 },
+      "2s_75":  { label: "رفين — 75 سم",     sell: 70000, matCost: 28060, woodCm: 893 },
+      "2s_80":  { label: "رفين — 80 سم",     sell: 75000, matCost: 28760, woodCm: 928 },
+      "2s_100": { label: "رفين — 100 سم",    sell: 85000, matCost: 34810, woodCm: 1068 }
     };
 
     let currentPurchaseIds = [];
@@ -441,6 +445,12 @@
       return 6000;
     }
 
+    function calcExactWoodCm(w, l, isTwo, fallbackCm) {
+      if (!w || w <= 10) return fallbackCm;
+      const len = l > 0 ? l : 150;
+      return (len * 2) + (w + 20) + ((w - 4) * (isTwo ? 6 : 3)) + 40 + (isTwo ? 32 : 0);
+    }
+
     function resolveStand(b) {
       if (b.standKey && STANDS[b.standKey]) return STANDS[b.standKey];
       const shelvesStr = String(b.shelves || "");
@@ -452,15 +462,32 @@
       if (w > 0 && w < 130) size = w;
       else if (l > 0 && l < 130) size = l;
 
+      let base;
       if (isTwo) {
-        if (size >= 90) return STANDS["2s_100"];
-        if (size >= 68) return STANDS["2s_70"];
-        return STANDS["2s_60"];
+        if (size >= 90) base = STANDS["2s_100"];
+        else if (size >= 78) base = STANDS["2s_80"];
+        else if (size >= 73) base = STANDS["2s_75"];
+        else if (size >= 66) base = STANDS["2s_70"];
+        else base = STANDS["2s_60"];
       } else {
-        if (size >= 90) return STANDS["1s_100"];
-        if (size >= 70) return STANDS["1s_75"];
-        return STANDS["1s_60"];
+        if (size >= 90) base = STANDS["1s_100"];
+        else if (size >= 78) base = STANDS["1s_80"];
+        else if (size >= 73) base = STANDS["1s_75"];
+        else if (size >= 66) base = STANDS["1s_70"];
+        else base = STANDS["1s_60"];
       }
+
+      const exactWood = calcExactWoodCm(w, l, isTwo, base.woodCm);
+      const woodDiffCost = (exactWood - base.woodCm) * 20;
+      const customLabel = (w > 0 && l > 0 && (l !== 150 || ![60, 70, 75, 80, 100].includes(w)))
+        ? `${isTwo ? "رفين" : "رف واحد"} — ${l}×${w} سم`
+        : base.label;
+
+      return {
+        ...base,
+        label: customLabel,
+        matCost: Math.max(0, base.matCost + woodDiffCost)
+      };
     }
 
     function toMillis(ts) {

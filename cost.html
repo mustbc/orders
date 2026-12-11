@@ -252,12 +252,12 @@
     });
 
     const STANDS = [
-      { id: "1s_60", width: 60, shelves: "رف واحد", woodCm: 580, damlookMl: 667, sealerMl: 750, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 1, nylonUnits: 1 },
-      { id: "1s_75", width: 75, shelves: "رف واحد", woodCm: 616, damlookMl: 667, sealerMl: 750, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 1, nylonUnits: 1 },
-      { id: "1s_100", width: 100, shelves: "رف واحد", woodCm: 920, damlookMl: 1000, sealerMl: 1310, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5 },
-      { id: "2s_60", width: 60, shelves: "رفين", woodCm: 793, damlookMl: 1000, sealerMl: 1310, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5 },
-      { id: "2s_70", width: 70, shelves: "رفين", woodCm: 868, damlookMl: 1000, sealerMl: 1310, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5 },
-      { id: "2s_100", width: 100, shelves: "رفين", woodCm: 1253, damlookMl: 1333, sealerMl: 1875, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 3, nylonUnits: 2 }
+      { id: "1s_60", width: 60, shelves: "رف واحد", woodCm: 588, damlookMl: 667, sealerMl: 750, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 1, nylonUnits: 1 },
+      { id: "1s_75", width: 75, shelves: "رف واحد", woodCm: 648, damlookMl: 667, sealerMl: 750, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 1, nylonUnits: 1 },
+      { id: "1s_100", width: 100, shelves: "رف واحد", woodCm: 748, damlookMl: 1000, sealerMl: 1310, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5 },
+      { id: "2s_60", width: 60, shelves: "رفين", woodCm: 788, damlookMl: 1000, sealerMl: 1310, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5 },
+      { id: "2s_70", width: 70, shelves: "رفين", woodCm: 858, damlookMl: 1000, sealerMl: 1310, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 2, nylonUnits: 1.5 },
+      { id: "2s_100", width: 100, shelves: "رفين", woodCm: 1068, damlookMl: 1333, sealerMl: 1875, glovesPairs: 6, sandpaperPcs: 3, thinnerUnits: 1, screwsUnits: 3, nylonUnits: 2 }
     ];
 
     function esc(str) {
@@ -384,11 +384,32 @@
       return "";
     }
 
+    function calcExactWoodCm(item, fallbackWoodCm) {
+      const W = parseInt(toEnglishDigits(item.widthCm || item.size || ""), 10);
+      if (!W || W <= 10) return fallbackWoodCm;
+      const L = parseInt(toEnglishDigits(item.lengthCm || ""), 10) || 150;
+      const isTwo = Number(item.shelves) === 2 || String(item.shelves || "").includes("رفين");
+      return (L * 2) + (W + 20) + ((W - 4) * (isTwo ? 6 : 3)) + 40 + (isTwo ? 32 : 0);
+    }
+
     function getStandForItem(item) {
-      const w = parseInt(item.widthCm || item.size || "0", 10), sh = item.shelves || "";
-      if (sh === "رفين") { if (w === 100) return STANDS[5]; if (w === 70 || w === 75) return STANDS[4]; return STANDS[3]; }
-      if (sh === "رف واحد") { if (w === 100) return STANDS[2]; if (w === 75 || w === 70) return STANDS[1]; return STANDS[0]; }
-      if (w === 75) return STANDS[1]; if (w === 70) return STANDS[4]; if (w === 100) return STANDS[2]; return STANDS[0];
+      const w = parseInt(toEnglishDigits(item.widthCm || item.size || "0"), 10), sh = item.shelves || "";
+      let base;
+      if (sh === "رفين") {
+        if (w >= 90) base = STANDS[5];
+        else if (w >= 68) base = STANDS[4];
+        else base = STANDS[3];
+      } else if (sh === "رف واحد") {
+        if (w >= 90) base = STANDS[2];
+        else if (w >= 68) base = STANDS[1];
+        else base = STANDS[0];
+      } else {
+        if (w >= 90) base = STANDS[2];
+        else if (w === 75 || w === 80) base = STANDS[1];
+        else if (w === 70) base = STANDS[4];
+        else base = STANDS[0];
+      }
+      return { ...base, woodCm: calcExactWoodCm(item, base.woodCm) };
     }
 
     async function setBookingDone(itemId) {

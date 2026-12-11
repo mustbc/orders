@@ -654,7 +654,6 @@
       if (!currentReceiptUrl) return;
       const waPhone = formatWaPhone(currentReceiptItem?.phone || "");
       const waUrl = waPhone ? `https://wa.me/${waPhone}` : "https://wa.me/";
-      const waWin = window.open("", "_blank");
       let copied = false;
       try {
         const blob = dataUrlToBlob(currentReceiptUrl);
@@ -663,14 +662,15 @@
           copied = true;
         }
       } catch {}
-      if (!copied) {
-        document.getElementById("downloadReceiptLink").click();
-        showToast("تم تحميل الوصل! أرفقه مباشرة في واتساب الزبون");
-      } else {
+
+      if (copied) {
         showToast("تم نسخ الوصل! الصقه مباشرة في واتساب الزبون");
+        setTimeout(() => { window.location.href = waUrl; }, 250);
+      } else {
+        document.getElementById("downloadReceiptLink").click();
+        showToast("تم تحميل الوصل! جاري التحويل لواتساب الزبون...");
+        setTimeout(() => { window.location.href = waUrl; }, 800);
       }
-      if (waWin) waWin.location.href = waUrl;
-      else window.location.href = waUrl;
     };
 
     document.getElementById("archAllDoneBtn").onclick = async () => {

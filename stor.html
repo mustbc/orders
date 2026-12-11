@@ -368,12 +368,16 @@
     };
 
     const STAND_COSTS = {
-      "1s_60": 18550,
-      "1s_75": 19270,
-      "1s_100": 28600,
-      "2s_60": 26060,
-      "2s_70": 27560,
-      "2s_100": 38510
+      "1s_60":  { matCost: 18710, woodCm: 588 },
+      "1s_70":  { matCost: 19510, woodCm: 628 },
+      "1s_75":  { matCost: 19910, woodCm: 648 },
+      "1s_80":  { matCost: 20310, woodCm: 668 },
+      "1s_100": { matCost: 25160, woodCm: 748 },
+      "2s_60":  { matCost: 25960, woodCm: 788 },
+      "2s_70":  { matCost: 27360, woodCm: 858 },
+      "2s_75":  { matCost: 28060, woodCm: 893 },
+      "2s_80":  { matCost: 28760, woodCm: 928 },
+      "2s_100": { matCost: 34810, woodCm: 1068 }
     };
 
     const MATERIALS = [
@@ -381,7 +385,7 @@
         key: "woodCm",
         name: "🪵 الخشب",
         unitLabel: "سم",
-        perStand: 580,
+        perStand: 588,
         lowThreshold: 1200,
         buyLabel: "شراء 10 قطع (4000 سم) بـ 80,000 د.ع",
         buyAmount: 4000,
@@ -501,8 +505,14 @@
         .replace(/"/g, "&quot;");
     }
 
+    function calcExactWoodCm(w, l, isTwo, fallbackCm) {
+      if (!w || w <= 10) return fallbackCm;
+      const len = l > 0 ? l : 150;
+      return (len * 2) + (w + 20) + ((w - 4) * (isTwo ? 6 : 3)) + 40 + (isTwo ? 32 : 0);
+    }
+
     function resolveStandCost(b) {
-      if (b.standKey && STAND_COSTS[b.standKey]) return STAND_COSTS[b.standKey];
+      if (b.standKey && STAND_COSTS[b.standKey]) return STAND_COSTS[b.standKey].matCost;
       const shelvesStr = String(b.shelves || "");
       const isTwo = shelvesStr.includes("رفين") || shelvesStr.includes("2");
       const w = parseInt(normalizeDigits(b.widthCm), 10) || 0;
@@ -511,15 +521,22 @@
       if (w > 0 && w < 130) size = w;
       else if (l > 0 && l < 130) size = l;
 
+      let base;
       if (isTwo) {
-        if (size >= 90) return STAND_COSTS["2s_100"];
-        if (size >= 68) return STAND_COSTS["2s_70"];
-        return STAND_COSTS["2s_60"];
+        if (size >= 90) base = STAND_COSTS["2s_100"];
+        else if (size >= 78) base = STAND_COSTS["2s_80"];
+        else if (size >= 73) base = STAND_COSTS["2s_75"];
+        else if (size >= 66) base = STAND_COSTS["2s_70"];
+        else base = STAND_COSTS["2s_60"];
       } else {
-        if (size >= 90) return STAND_COSTS["1s_100"];
-        if (size >= 70) return STAND_COSTS["1s_75"];
-        return STAND_COSTS["1s_60"];
+        if (size >= 90) base = STAND_COSTS["1s_100"];
+        else if (size >= 78) base = STAND_COSTS["1s_80"];
+        else if (size >= 73) base = STAND_COSTS["1s_75"];
+        else if (size >= 66) base = STAND_COSTS["1s_70"];
+        else base = STAND_COSTS["1s_60"];
       }
+      const exactWood = calcExactWoodCm(w, l, isTwo, base.woodCm);
+      return Math.max(0, base.matCost + (exactWood - base.woodCm) * 20);
     }
 
     function renderAdditionsList() {

@@ -207,8 +207,7 @@
     <div class="modal-card">
       <img id="receiptImg" src="" alt="وصل الحجز" />
       <div class="modal-actions">
-        <button id="shareReceiptBtn" class="btn-copy-img" type="button">📤 مشاركة مباشرة للواتساب</button>
-        <button id="openWaReceiptBtn" class="btn-wa" type="button">💬 فتح رقم الزبون</button>
+        <button id="openWaReceiptBtn" class="btn-wa" type="button">💬 إرسال للزبون واتساب</button>
         <a id="downloadReceiptLink" download="receipt.png" class="add-btn green" style="display:inline-flex; align-items:center; background:#0284c7;">⬇️ تحميل</a>
         <button id="closeReceiptBtn" class="btn-arch" type="button">إغلاق</button>
       </div>
@@ -651,26 +650,6 @@
     };
     document.getElementById("receiptModal").onclick = (e) => {
       if (e.target.id === "receiptModal") document.getElementById("receiptModal").classList.remove("open");
-    };
-    document.getElementById("shareReceiptBtn").onclick = async () => {
-      if (!currentReceiptUrl) return;
-      const blob = dataUrlToBlob(currentReceiptUrl);
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      try {
-        if (isMobile && navigator.share) {
-          const file = new File([blob], "receipt.png", { type: "image/png" });
-          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: "وصل تأكيد حجز" });
-            return;
-          }
-        }
-        if (navigator.clipboard && window.ClipboardItem) {
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          showToast("تم نسخ الوصل! الصقه في الواتساب");
-          return;
-        }
-      } catch (err) { if (err && err.name === "AbortError") return; }
-      document.getElementById("downloadReceiptLink").click();
     };
     document.getElementById("openWaReceiptBtn").onclick = async () => {
       if (!currentReceiptUrl) return;

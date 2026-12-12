@@ -127,6 +127,41 @@
       color: #7c2d12;
     }
 
+    .pay-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+    }
+    .pay-row.paid-cash { background: #f0fdf4; border-color: #86efac; }
+    .pay-row.paid-master { background: #eff6ff; border-color: #93c5fd; }
+    .pay-label { font-size: 12.5px; font-weight: 800; color: #334155; }
+    .pay-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pay-btn.active-cash {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #16a34a;
+    }
+    .pay-btn.active-master {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+
     .img-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; }
     .img-area img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
     .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -740,6 +775,7 @@
         const isEditing = editingId === item.id;
         const isReturned = item.status === "returned";
         const hasPrevReturn = !isReturned && normPhone(item.phone) && returnedPhones.has(normPhone(item.phone));
+        const payMethod = item.paymentMethod || "";
 
         const card = document.createElement("div");
         card.className = "card" + (item.status === "done" ? " done" : "") + (isReturned ? " returned" : "");
@@ -911,6 +947,34 @@
           imgArea.appendChild(delImgBtn);
         }
         card.appendChild(imgArea);
+
+        if (item.status === "done") {
+          const payRow = document.createElement("div");
+          payRow.className = "pay-row" + (payMethod === "cash" ? " paid-cash" : (payMethod === "master" ? " paid-master" : ""));
+          payRow.innerHTML = `
+            <span class="pay-label">💰 استلمت الحساب:</span>
+            <button type="button" class="pay-btn ${payMethod === "cash" ? "active-cash" : ""}" data-pay="cash">💵 كاش</button>
+            <button type="button" class="pay-btn ${payMethod === "master" ? "active-master" : ""}" data-pay="master">💳 ماستر</button>
+          `;
+          payRow.querySelectorAll(".pay-btn").forEach(pBtn => {
+            pBtn.onclick = async () => {
+              const method = pBtn.dataset.pay;
+              const nextPay = (payMethod === method) ? "" : method;
+              try {
+                await updateDoc(doc(db, "bookings", item.id), {
+                  paymentMethod: nextPay,
+                  paymentReceivedAt: nextPay ? serverTimestamp() : null
+                });
+                if (nextPay === "cash") showToast("تم تسجيل الاستلام: كاش 💵");
+                else if (nextPay === "master") showToast("تم تسجيل الاستلام: ماستر 💳");
+                else showToast("تم إلغاء حالة الاستلام");
+              } catch {
+                showToast("تعذر حفظ حالة الاستلام", true);
+              }
+            };
+          });
+          card.appendChild(payRow);
+        }
 
         const btns = document.createElement("div"); btns.className = "btn-group";
         const btnWork = document.createElement("button"); btnWork.className = "btn-working"; btnWork.textContent = "تحت العمل";

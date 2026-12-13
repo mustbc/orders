@@ -184,6 +184,72 @@
     .badge-arch { background: #e5e7eb; color: #374151; }
     .badge-ret { background: #fee2e2; color: #991b1b; }
 
+    .received-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .rec-pill {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+    .rec-pill.cash { background: #f0fdf4; border-color: #86efac; }
+    .rec-pill.master { background: #eff6ff; border-color: #93c5fd; }
+    .rec-pill.total { background: #ecfdf5; border-color: #34d399; }
+    .rec-pill.pending { background: #fffbeb; border-color: #fcd34d; }
+    .rec-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 3px;
+    }
+    .rec-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .rec-pill.cash .rec-val { color: #166534; }
+    .rec-pill.master .rec-val { color: #1d4ed8; }
+    .rec-pill.total .rec-val { color: #065f46; }
+    .rec-pill.pending .rec-val { color: #92400e; }
+    .rec-sub {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .pay-btns {
+      display: flex;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+    .pay-btn {
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pay-btn:hover { background: #f1f5f9; }
+    .pay-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .pay-btn.active-cash {
+      background: #16a34a;
+      color: #fff;
+      border-color: #16a34a;
+    }
+    .pay-btn.active-master {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+
     .delivery-input {
       width: 82px;
       padding: 5px 6px;
@@ -230,7 +296,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 13.5px;
-      min-width: 720px;
+      min-width: 820px;
     }
     th, td {
       padding: 10px 8px;
@@ -340,6 +406,30 @@
           <h2>🧾 سجل المبيعات المنجزة (الفعلي + المؤرشف)</h2>
           <span id="returnedBadge" class="badge badge-ret" style="display:none;"></span>
         </div>
+
+        <div class="received-bar">
+          <div class="rec-pill cash">
+            <div class="rec-title" id="cashTitle">💵 مستلم كاش (0)</div>
+            <div class="rec-val" id="cashSumVal">0 د.ع</div>
+            <div class="rec-sub" id="cashNetSub">صافي بدون نقل: 0 د.ع</div>
+          </div>
+          <div class="rec-pill master">
+            <div class="rec-title" id="masterTitle">💳 مستلم ماستر (0)</div>
+            <div class="rec-val" id="masterSumVal">0 د.ع</div>
+            <div class="rec-sub" id="masterNetSub">صافي بدون نقل: 0 د.ع</div>
+          </div>
+          <div class="rec-pill total">
+            <div class="rec-title" id="recTotalTitle">✅ مجموع المستلم (0)</div>
+            <div class="rec-val" id="recTotalVal">0 د.ع</div>
+            <div class="rec-sub" id="recTotalNetSub">صافي بدون نقل: 0 د.ع</div>
+          </div>
+          <div class="rec-pill pending">
+            <div class="rec-title" id="pendingTitle">⏳ غير مستلم (0)</div>
+            <div class="rec-val" id="pendingSumVal">0 د.ع</div>
+            <div class="rec-sub" id="pendingNetSub">صافي بدون نقل: 0 د.ع</div>
+          </div>
+        </div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -351,6 +441,7 @@
                 <th>سعر الستاند (صافي)</th>
                 <th>الكلفة (لرأس المال)</th>
                 <th>الربح الصافي</th>
+                <th>استلام الحساب</th>
                 <th>تاريخ الإنجاز / الطلب</th>
               </tr>
             </thead>
@@ -552,7 +643,10 @@
         `• رأس المال الداخل (الكلف): ${fmtIQD(s.totalMatCost)}`,
         s.capitalAdditionsTotal ? `• إضافات خارجية لرأس المال: ${fmtIQD(s.capitalAdditionsTotal)}` : "",
         `• المشتريات الأساسية: ${fmtIQD(s.wholesaleTotal)}`,
-        `• النثرية والإضافية: ${fmtIQD(s.extraTotal)}`
+        `• النثرية والإضافية: ${fmtIQD(s.extraTotal)}`,
+        `• مستلم كاش (${s.cashCount}): ${fmtIQD(s.cashGross)} (صافي: ${fmtIQD(s.cashNet)})`,
+        `• مستلم ماستر (${s.masterCount}): ${fmtIQD(s.masterGross)} (صافي: ${fmtIQD(s.masterNet)})`,
+        `• مجموع المستلم: ${fmtIQD(s.cashGross + s.masterGross)} (صافي: ${fmtIQD(s.cashNet + s.masterNet)})`
       ].filter(Boolean).join("\n");
 
       const btn = document.getElementById("copySummaryBtn");
@@ -593,6 +687,21 @@
       } catch (err) {
         alert("تعذر حفظ أجور النقل: " + err.message);
         inputEl.disabled = false;
+      }
+    }
+
+    async function togglePaymentMethod(bookingId, currentMethod, targetMethod, btnEl) {
+      const nextPay = currentMethod === targetMethod ? "" : targetMethod;
+      btnEl.disabled = true;
+      try {
+        await updateDoc(doc(db, "bookings", bookingId), {
+          paymentMethod: nextPay,
+          paymentReceivedAt: nextPay ? serverTimestamp() : null
+        });
+        await loadData();
+      } catch (err) {
+        alert("تعذر حفظ حالة الاستلام: " + err.message);
+        btnEl.disabled = false;
       }
     }
 
@@ -708,6 +817,10 @@
         let pureProfit = 0;
         let workerTotal = 0;
 
+        let cashCount = 0, cashGross = 0, cashNet = 0;
+        let masterCount = 0, masterGross = 0, masterNet = 0;
+        let pendingCount = 0, pendingGross = 0, pendingNet = 0;
+
         const salesRows = doneBookings.map(b => {
           const stand = resolveStand(b);
           const customPrice = parsePrice(b.price);
@@ -729,6 +842,21 @@
           totalMatCost += matCost;
           pureProfit += profit;
           workerTotal += wage;
+
+          const payMethod = b.paymentMethod || "";
+          if (payMethod === "cash") {
+            cashCount++;
+            cashGross += totalWithDelivery;
+            cashNet += standSellNet;
+          } else if (payMethod === "master") {
+            masterCount++;
+            masterGross += totalWithDelivery;
+            masterNet += standSellNet;
+          } else {
+            pendingCount++;
+            pendingGross += totalWithDelivery;
+            pendingNet += standSellNet;
+          }
 
           const archBadge = b.archived ? `<span class="badge badge-arch">مؤرشف</span>` : `<span class="badge badge-done">منجز</span>`;
           const dateVal = b.doneAt || b.updatedAt || b.createdAt;
@@ -752,6 +880,24 @@
               <td><strong>${fmtIQD(standSellNet)}</strong></td>
               <td>${fmtIQD(matCost)}</td>
               <td class="${profit >= 0 ? "num-pos" : "num-neg"}">${fmtIQD(profit)}</td>
+              <td>
+                <div class="pay-btns">
+                  <button
+                    type="button"
+                    class="pay-btn ${payMethod === "cash" ? "active-cash" : ""}"
+                    data-id="${esc(b.id)}"
+                    data-cur="${esc(payMethod)}"
+                    data-pay="cash"
+                  >💵 كاش</button>
+                  <button
+                    type="button"
+                    class="pay-btn ${payMethod === "master" ? "active-master" : ""}"
+                    data-id="${esc(b.id)}"
+                    data-cur="${esc(payMethod)}"
+                    data-pay="master"
+                  >💳 ماستر</button>
+                </div>
+              </td>
               <td>${fmtDate(dateVal)}</td>
             </tr>
           `;
@@ -798,7 +944,13 @@
           totalMatCost,
           capitalAdditionsTotal,
           wholesaleTotal,
-          extraTotal
+          extraTotal,
+          cashCount,
+          cashGross,
+          cashNet,
+          masterCount,
+          masterGross,
+          masterNet
         };
 
         const capitalCard = document.getElementById("capitalCard");
@@ -821,12 +973,32 @@
         document.getElementById("workerTotalVal").textContent = fmtIQD(workerTotal);
         document.getElementById("afterWorkerSub").textContent = `الصافي بعد الأجرة: ${fmtIQD(pureProfit - workerTotal)}`;
 
+        document.getElementById("cashTitle").textContent = `💵 مستلم كاش (${cashCount})`;
+        document.getElementById("cashSumVal").textContent = fmtIQD(cashGross);
+        document.getElementById("cashNetSub").textContent = `صافي بدون نقل: ${fmtIQD(cashNet)}`;
+
+        document.getElementById("masterTitle").textContent = `💳 مستلم ماستر (${masterCount})`;
+        document.getElementById("masterSumVal").textContent = fmtIQD(masterGross);
+        document.getElementById("masterNetSub").textContent = `صافي بدون نقل: ${fmtIQD(masterNet)}`;
+
+        document.getElementById("recTotalTitle").textContent = `✅ مجموع المستلم (${cashCount + masterCount})`;
+        document.getElementById("recTotalVal").textContent = fmtIQD(cashGross + masterGross);
+        document.getElementById("recTotalNetSub").textContent = `صافي بدون نقل: ${fmtIQD(cashNet + masterNet)}`;
+
+        document.getElementById("pendingTitle").textContent = `⏳ غير مستلم (${pendingCount})`;
+        document.getElementById("pendingSumVal").textContent = fmtIQD(pendingGross);
+        document.getElementById("pendingNetSub").textContent = `صافي بدون نقل: ${fmtIQD(pendingNet)}`;
+
         const salesTbody = document.getElementById("salesTbody");
         salesTbody.innerHTML =
-          salesRows.length ? salesRows.join("") : `<tr><td colspan="8" class="empty">لا توجد مبيعات منجزة بعد.</td></tr>`;
+          salesRows.length ? salesRows.join("") : `<tr><td colspan="9" class="empty">لا توجد مبيعات منجزة بعد.</td></tr>`;
 
         salesTbody.querySelectorAll(".delivery-input").forEach(input => {
           input.addEventListener("change", () => updateDeliveryFee(input.dataset.id, input));
+        });
+
+        salesTbody.querySelectorAll(".pay-btn").forEach(btn => {
+          btn.addEventListener("click", () => togglePaymentMethod(btn.dataset.id, btn.dataset.cur, btn.dataset.pay, btn));
         });
 
         const purchasesTbody = document.getElementById("purchasesTbody");

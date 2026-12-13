@@ -91,23 +91,22 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
-      margin-bottom: 18px;
     }
     .card {
-      background: #fff;
+      background: #f8fafc;
       border-radius: 12px;
       padding: 14px 16px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
       border-right: 4px solid #cbd5e1;
     }
     .card.profit { border-right-color: #059669; background: #ecfdf5; }
     .card.capital { border-right-color: #0284c7; background: #f0f9ff; }
     .card.capital.negative { border-right-color: #dc2626; background: #fef2f2; }
-    .card.sales { border-right-color: #2563eb; }
+    .card.sales { border-right-color: #2563eb; background: #fff; border: 1px solid #e5e7eb; border-right: 4px solid #2563eb; }
     .card.delivery { border-right-color: #64748b; background: #f8fafc; }
-    .card.cost-in { border-right-color: #0d9488; }
-    .card.wholesale { border-right-color: #d97706; }
-    .card.extra { border-right-color: #7c3aed; }
+    .card.cost-in { border-right-color: #0d9488; background: #fff; border: 1px solid #e5e7eb; border-right: 4px solid #0d9488; }
+    .card.wholesale { border-right-color: #d97706; background: #fff; border: 1px solid #e5e7eb; border-right: 4px solid #d97706; }
+    .card.extra { border-right-color: #7c3aed; background: #fff; border: 1px solid #e5e7eb; border-right: 4px solid #7c3aed; }
     .card.worker { border-right-color: #ea580c; background: #fff7ed; }
 
     .card-title {
@@ -154,8 +153,8 @@
     .section {
       background: #fff;
       border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     }
     .section-header {
@@ -166,9 +165,41 @@
       gap: 8px;
       margin-bottom: 12px;
     }
+    .section.collapsed .section-header {
+      margin-bottom: 0;
+    }
+    .section.collapsed .section-body {
+      display: none;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-arrow {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .toggle-arrow:hover {
+      background: #e2e8f0;
+    }
     .section h2 {
       margin: 0;
-      font-size: 17px;
+      font-size: 16.5px;
       color: #111827;
     }
     .badge {
@@ -347,127 +378,147 @@
     <div id="loadingBox" class="loading">جاري تحميل الحسابات من قاعدة البيانات...</div>
 
     <div id="mainContent" style="display:none;">
-      <div class="summary-grid">
-        <div class="card profit">
-          <div class="card-title">💎 الربح الصافي (على صفحة)</div>
-          <div class="card-value" id="pureProfitVal">0 د.ع</div>
-          <div class="card-sub">سعر الستاند (بدون نقل) − كلفة الستاند فقط</div>
-        </div>
-
-        <div class="card capital" id="capitalCard">
-          <div class="card-title">🏦 رصيد رأس المال (صندوق الكلفة)</div>
-          <div class="card-value" id="capitalBalanceVal">0 د.ع</div>
-          <div class="card-sub" id="capitalSub">كلف داخلة + إضافات − مصروفات</div>
-        </div>
-
-        <div class="card sales">
-          <div class="card-title">📈 مبيعات الستاندات (بدون نقل)</div>
-          <div class="card-value" id="netSalesVal">0 د.ع</div>
-          <div class="card-sub" id="salesCountSub">0 طلب منجز</div>
-        </div>
-
-        <div class="card delivery">
-          <div class="card-title">🚚 إجمالي أجور النقل (التوصيل)</div>
-          <div class="card-value" id="totalDeliveryVal">0 د.ع</div>
-          <div class="card-sub" id="grossSalesSub">بغداد 5,000 | المحافظات 6,000</div>
-        </div>
-
-        <div class="card cost-in">
-          <div class="card-title">⚙️ رأس المال الداخل (مجموع الكلف)</div>
-          <div class="card-value" id="totalMatCostVal">0 د.ع</div>
-          <div class="card-sub">مجموع كلف المواد المستقطعة من المبيعات</div>
-        </div>
-
-        <div class="card wholesale">
-          <div class="card-title">🪵 المشتريات الأساسية للمخزن</div>
-          <div class="card-value" id="wholesaleVal">0 د.ع</div>
-          <div class="card-sub">خشب، دملوك، سيلر، جفوف، كاغد، ثنر، براغي، نايلون</div>
-        </div>
-
-        <div class="card extra">
-          <div class="card-title">🧰 النثرية والمشتريات الإضافية</div>
-          <div class="card-value" id="extraVal">0 د.ع</div>
-          <div class="card-sub">لاصق، صبغ ميدو، قطن، برينة وغيرها</div>
-        </div>
-
-        <div class="card worker">
-          <div class="card-title">👷 أجرة العامل (النجار)</div>
-          <div class="card-value" id="workerTotalVal">0 د.ع</div>
-          <div class="worker-rate-row">
-            <span>أجرة القطعة:</span>
-            <input type="number" id="workerRateInput" class="worker-rate-input" min="0" step="500" value="0" />
+      <div class="section" data-sec="summary">
+        <div class="section-header">
+          <div class="header-right" data-toggle="summary">
+            <button type="button" class="toggle-arrow" aria-label="طي أو فتح">▾</button>
+            <h2>📊 ملخص الحسابات</h2>
           </div>
-          <div class="card-sub" id="afterWorkerSub">الصافي بعد الأجرة: 0 د.ع</div>
+        </div>
+        <div class="section-body">
+          <div class="summary-grid">
+            <div class="card profit">
+              <div class="card-title">💎 الربح الصافي (على صفحة)</div>
+              <div class="card-value" id="pureProfitVal">0 د.ع</div>
+              <div class="card-sub">سعر الستاند (بدون نقل) − كلفة الستاند فقط</div>
+            </div>
+
+            <div class="card capital" id="capitalCard">
+              <div class="card-title">🏦 رصيد رأس المال (صندوق الكلفة)</div>
+              <div class="card-value" id="capitalBalanceVal">0 د.ع</div>
+              <div class="card-sub" id="capitalSub">كلف داخلة + إضافات − مصروفات</div>
+            </div>
+
+            <div class="card sales">
+              <div class="card-title">📈 مبيعات الستاندات (بدون نقل)</div>
+              <div class="card-value" id="netSalesVal">0 د.ع</div>
+              <div class="card-sub" id="salesCountSub">0 طلب منجز</div>
+            </div>
+
+            <div class="card delivery">
+              <div class="card-title">🚚 إجمالي أجور النقل (التوصيل)</div>
+              <div class="card-value" id="totalDeliveryVal">0 د.ع</div>
+              <div class="card-sub" id="grossSalesSub">بغداد 5,000 | المحافظات 6,000</div>
+            </div>
+
+            <div class="card cost-in">
+              <div class="card-title">⚙️ رأس المال الداخل (مجموع الكلف)</div>
+              <div class="card-value" id="totalMatCostVal">0 د.ع</div>
+              <div class="card-sub">مجموع كلف المواد المستقطعة من المبيعات</div>
+            </div>
+
+            <div class="card wholesale">
+              <div class="card-title">🪵 المشتريات الأساسية للمخزن</div>
+              <div class="card-value" id="wholesaleVal">0 د.ع</div>
+              <div class="card-sub">خشب، دملوك، سيلر، جفوف، كاغد، ثنر، براغي، نايلون</div>
+            </div>
+
+            <div class="card extra">
+              <div class="card-title">🧰 النثرية والمشتريات الإضافية</div>
+              <div class="card-value" id="extraVal">0 د.ع</div>
+              <div class="card-sub">لاصق، صبغ ميدو، قطن، برينة وغيرها</div>
+            </div>
+
+            <div class="card worker">
+              <div class="card-title">👷 أجرة العامل (النجار)</div>
+              <div class="card-value" id="workerTotalVal">0 د.ع</div>
+              <div class="worker-rate-row">
+                <span>أجرة القطعة:</span>
+                <input type="number" id="workerRateInput" class="worker-rate-input" min="0" step="500" value="0" />
+              </div>
+              <div class="card-sub" id="afterWorkerSub">الصافي بعد الأجرة: 0 د.ع</div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="section">
+      <div class="section" data-sec="sales">
         <div class="section-header">
-          <h2>🧾 سجل المبيعات المنجزة (الفعلي + المؤرشف)</h2>
+          <div class="header-right" data-toggle="sales">
+            <button type="button" class="toggle-arrow" aria-label="طي أو فتح">▾</button>
+            <h2>🧾 سجل المبيعات المنجزة (الفعلي + المؤرشف)</h2>
+          </div>
           <span id="returnedBadge" class="badge badge-ret" style="display:none;"></span>
         </div>
 
-        <div class="received-bar">
-          <div class="rec-pill cash">
-            <div class="rec-title" id="cashTitle">💵 مستلم كاش (0)</div>
-            <div class="rec-val" id="cashSumVal">0 د.ع</div>
-            <div class="rec-sub" id="cashGrossSub">مع النقل: 0 د.ع</div>
+        <div class="section-body">
+          <div class="received-bar">
+            <div class="rec-pill cash">
+              <div class="rec-title" id="cashTitle">💵 مستلم كاش (0)</div>
+              <div class="rec-val" id="cashSumVal">0 د.ع</div>
+              <div class="rec-sub" id="cashGrossSub">مع النقل: 0 د.ع</div>
+            </div>
+            <div class="rec-pill master">
+              <div class="rec-title" id="masterTitle">💳 مستلم ماستر (0)</div>
+              <div class="rec-val" id="masterSumVal">0 د.ع</div>
+              <div class="rec-sub" id="masterGrossSub">مع النقل: 0 د.ع</div>
+            </div>
+            <div class="rec-pill total">
+              <div class="rec-title" id="recTotalTitle">✅ مجموع المستلم (0)</div>
+              <div class="rec-val" id="recTotalVal">0 د.ع</div>
+              <div class="rec-sub" id="recTotalGrossSub">مع النقل: 0 د.ع</div>
+            </div>
+            <div class="rec-pill pending">
+              <div class="rec-title" id="pendingTitle">⏳ غير مستلم (0)</div>
+              <div class="rec-val" id="pendingSumVal">0 د.ع</div>
+              <div class="rec-sub" id="pendingGrossSub">مع النقل: 0 د.ع</div>
+            </div>
           </div>
-          <div class="rec-pill master">
-            <div class="rec-title" id="masterTitle">💳 مستلم ماستر (0)</div>
-            <div class="rec-val" id="masterSumVal">0 د.ع</div>
-            <div class="rec-sub" id="masterGrossSub">مع النقل: 0 د.ع</div>
-          </div>
-          <div class="rec-pill total">
-            <div class="rec-title" id="recTotalTitle">✅ مجموع المستلم (0)</div>
-            <div class="rec-val" id="recTotalVal">0 د.ع</div>
-            <div class="rec-sub" id="recTotalGrossSub">مع النقل: 0 د.ع</div>
-          </div>
-          <div class="rec-pill pending">
-            <div class="rec-title" id="pendingTitle">⏳ غير مستلم (0)</div>
-            <div class="rec-val" id="pendingSumVal">0 د.ع</div>
-            <div class="rec-sub" id="pendingGrossSub">مع النقل: 0 د.ع</div>
-          </div>
-        </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الزبون</th>
-                <th>الموديل</th>
-                <th>السعر مع التوصيل</th>
-                <th>أجور النقل</th>
-                <th>سعر الستاند (صافي)</th>
-                <th>الكلفة (لرأس المال)</th>
-                <th>الربح الصافي</th>
-                <th>استلام الحساب</th>
-                <th>تاريخ الإنجاز / الطلب</th>
-              </tr>
-            </thead>
-            <tbody id="salesTbody"></tbody>
-          </table>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الزبون</th>
+                  <th>الموديل</th>
+                  <th>السعر مع التوصيل</th>
+                  <th>أجور النقل</th>
+                  <th>سعر الستاند (صافي)</th>
+                  <th>الكلفة (لرأس المال)</th>
+                  <th>الربح الصافي</th>
+                  <th>استلام الحساب</th>
+                  <th>تاريخ الإنجاز / الطلب</th>
+                </tr>
+              </thead>
+              <tbody id="salesTbody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <div class="section">
+      <div class="section" data-sec="purchases">
         <div class="section-header">
-          <h2>🛒 سجل المشتريات والنثرية (تُخصم من رأس المال)</h2>
+          <div class="header-right" data-toggle="purchases">
+            <button type="button" class="toggle-arrow" aria-label="طي أو فتح">▾</button>
+            <h2>🛒 سجل المشتريات والنثرية (تُخصم من رأس المال)</h2>
+          </div>
           <button id="clearAllPurchasesBtn" class="btn-clear-all" style="display:none;">🧹 مسح كل السجل</button>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>المادة / التفصيل</th>
-                <th>النوع</th>
-                <th>المبلغ المصروف</th>
-                <th>تاريخ الشراء</th>
-                <th>إجراء</th>
-              </tr>
-            </thead>
-            <tbody id="purchasesTbody"></tbody>
-          </table>
+        <div class="section-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>المادة / التفصيل</th>
+                  <th>النوع</th>
+                  <th>المبلغ المصروف</th>
+                  <th>تاريخ الشراء</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="purchasesTbody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -491,6 +542,26 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+
+    function applySectionCollapse(secKey, isCollapsed) {
+      const secEl = document.querySelector(`.section[data-sec="${secKey}"]`);
+      if (!secEl) return;
+      secEl.classList.toggle("collapsed", isCollapsed);
+      const arrow = secEl.querySelector(".toggle-arrow");
+      if (arrow) arrow.textContent = isCollapsed ? "◀" : "▾";
+    }
+
+    document.querySelectorAll(".header-right[data-toggle]").forEach(el => {
+      const secKey = el.dataset.toggle;
+      const saved = localStorage.getItem("mony_col_" + secKey) === "1";
+      applySectionCollapse(secKey, saved);
+      el.addEventListener("click", () => {
+        const secEl = document.querySelector(`.section[data-sec="${secKey}"]`);
+        const next = !secEl.classList.contains("collapsed");
+        applySectionCollapse(secKey, next);
+        localStorage.setItem("mony_col_" + secKey, next ? "1" : "0");
+      });
+    });
 
     const STANDS = {
       "1s_60":  { label: "رف واحد — 60 سم",  sell: 50000, matCost: 18710, woodCm: 588 },

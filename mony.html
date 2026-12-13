@@ -411,22 +411,22 @@
           <div class="rec-pill cash">
             <div class="rec-title" id="cashTitle">💵 مستلم كاش (0)</div>
             <div class="rec-val" id="cashSumVal">0 د.ع</div>
-            <div class="rec-sub" id="cashNetSub">صافي بدون نقل: 0 د.ع</div>
+            <div class="rec-sub" id="cashGrossSub">مع النقل: 0 د.ع</div>
           </div>
           <div class="rec-pill master">
             <div class="rec-title" id="masterTitle">💳 مستلم ماستر (0)</div>
             <div class="rec-val" id="masterSumVal">0 د.ع</div>
-            <div class="rec-sub" id="masterNetSub">صافي بدون نقل: 0 د.ع</div>
+            <div class="rec-sub" id="masterGrossSub">مع النقل: 0 د.ع</div>
           </div>
           <div class="rec-pill total">
             <div class="rec-title" id="recTotalTitle">✅ مجموع المستلم (0)</div>
             <div class="rec-val" id="recTotalVal">0 د.ع</div>
-            <div class="rec-sub" id="recTotalNetSub">صافي بدون نقل: 0 د.ع</div>
+            <div class="rec-sub" id="recTotalGrossSub">مع النقل: 0 د.ع</div>
           </div>
           <div class="rec-pill pending">
             <div class="rec-title" id="pendingTitle">⏳ غير مستلم (0)</div>
             <div class="rec-val" id="pendingSumVal">0 د.ع</div>
-            <div class="rec-sub" id="pendingNetSub">صافي بدون نقل: 0 د.ع</div>
+            <div class="rec-sub" id="pendingGrossSub">مع النقل: 0 د.ع</div>
           </div>
         </div>
 
@@ -644,9 +644,9 @@
         s.capitalAdditionsTotal ? `• إضافات خارجية لرأس المال: ${fmtIQD(s.capitalAdditionsTotal)}` : "",
         `• المشتريات الأساسية: ${fmtIQD(s.wholesaleTotal)}`,
         `• النثرية والإضافية: ${fmtIQD(s.extraTotal)}`,
-        `• مستلم كاش (${s.cashCount}): ${fmtIQD(s.cashGross)} (صافي: ${fmtIQD(s.cashNet)})`,
-        `• مستلم ماستر (${s.masterCount}): ${fmtIQD(s.masterGross)} (صافي: ${fmtIQD(s.masterNet)})`,
-        `• مجموع المستلم: ${fmtIQD(s.cashGross + s.masterGross)} (صافي: ${fmtIQD(s.cashNet + s.masterNet)})`
+        `• مستلم كاش (${s.cashCount}) صافي: ${fmtIQD(s.cashNet)}`,
+        `• مستلم ماستر (${s.masterCount}) صافي: ${fmtIQD(s.masterNet)}`,
+        `• مجموع المستلم صافي: ${fmtIQD(s.cashNet + s.masterNet)}`
       ].filter(Boolean).join("\n");
 
       const btn = document.getElementById("copySummaryBtn");
@@ -974,20 +974,20 @@
         document.getElementById("afterWorkerSub").textContent = `الصافي بعد الأجرة: ${fmtIQD(pureProfit - workerTotal)}`;
 
         document.getElementById("cashTitle").textContent = `💵 مستلم كاش (${cashCount})`;
-        document.getElementById("cashSumVal").textContent = fmtIQD(cashGross);
-        document.getElementById("cashNetSub").textContent = `صافي بدون نقل: ${fmtIQD(cashNet)}`;
+        document.getElementById("cashSumVal").textContent = fmtIQD(cashNet);
+        document.getElementById("cashGrossSub").textContent = `مع النقل: ${fmtIQD(cashGross)}`;
 
         document.getElementById("masterTitle").textContent = `💳 مستلم ماستر (${masterCount})`;
-        document.getElementById("masterSumVal").textContent = fmtIQD(masterGross);
-        document.getElementById("masterNetSub").textContent = `صافي بدون نقل: ${fmtIQD(masterNet)}`;
+        document.getElementById("masterSumVal").textContent = fmtIQD(masterNet);
+        document.getElementById("masterGrossSub").textContent = `مع النقل: ${fmtIQD(masterGross)}`;
 
         document.getElementById("recTotalTitle").textContent = `✅ مجموع المستلم (${cashCount + masterCount})`;
-        document.getElementById("recTotalVal").textContent = fmtIQD(cashGross + masterGross);
-        document.getElementById("recTotalNetSub").textContent = `صافي بدون نقل: ${fmtIQD(cashNet + masterNet)}`;
+        document.getElementById("recTotalVal").textContent = fmtIQD(cashNet + masterNet);
+        document.getElementById("recTotalGrossSub").textContent = `مع النقل: ${fmtIQD(cashGross + masterGross)}`;
 
         document.getElementById("pendingTitle").textContent = `⏳ غير مستلم (${pendingCount})`;
-        document.getElementById("pendingSumVal").textContent = fmtIQD(pendingGross);
-        document.getElementById("pendingNetSub").textContent = `صافي بدون نقل: ${fmtIQD(pendingNet)}`;
+        document.getElementById("pendingSumVal").textContent = fmtIQD(pendingNet);
+        document.getElementById("pendingGrossSub").textContent = `مع النقل: ${fmtIQD(pendingGross)}`;
 
         const salesTbody = document.getElementById("salesTbody");
         salesTbody.innerHTML =

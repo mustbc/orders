@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تحكم الأردوينو - Web Serial</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #16a34a;
+      --red: #dc2626;
+      --blue: #2563eb;
+      --amber: #d97706;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 720px;
+      margin: auto;
+      display: grid;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: bold;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--red);
+    }
+    .dot.connected { background: var(--green); }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.2s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-connect { background: var(--blue); }
+    .btn-disconnect { background: #475569; }
+    .btn-start { background: var(--green); flex: 1; min-width: 140px; }
+    .btn-stop { background: var(--red); flex: 1; min-width: 140px; }
+    .btn-speed { background: #334155; border: 1px solid #475569; flex: 1; min-width: 95px; }
+    .btn-speed.active { background: var(--amber); color: #0f172a; }
+    .btn-dir { background: #0284c7; }
+    select, input {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+    .grid-title {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: #e2e8f0;
+    }
+    .log {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      height: 190px;
+      overflow-y: auto;
+      font-family: Consolas, monospace;
+      direction: ltr;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .note {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card header">
+      <div>
+        <h2 style="margin:0 0 4px;">لوحة تحكم الأردوينو</h2>
+        <div class="status">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusText">غير متصل</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <select id="baudRate" title="Baud Rate">
+          <option value="9600" selected>9600</option>
+          <option value="115200">115200</option>
+        </select>
+        <button id="connectBtn" class="btn-connect">اتصال USB</button>
+        <button id="disconnectBtn" class="btn-disconnect" disabled>فصل</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="grid-title">تحكم الوميض (Blink)</h3>
+      <div class="row">
+        <button class="btn-start cmd-btn" data-cmd="1" disabled>تشغيل (1)</button>
+        <button class="btn-stop cmd-btn" data-cmd="0" disabled>إيقاف (0)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="grid-title">السرعات والاتجاه (للكود التسلسلي)</h3>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn-speed cmd-btn" data-cmd="1" data-speed="1" disabled>سرعة 1</button>
+        <button class="btn-speed cmd-btn" data-cmd="2" data-speed="2" disabled>سرعة 2</button>
+        <button class="btn-speed cmd-btn" data-cmd="3" data-speed="3" disabled>سرعة 3</button>
+        <button class="btn-speed cmd-btn" data-cmd="4" data-speed="4" disabled>سرعة 4</button>
+        <button class="btn-speed cmd-btn" data-cmd="5" data-speed="5" disabled>سرعة 5</button>
+      </div>
+      <div class="row">
+        <button class="btn-dir cmd-btn" data-cmd="R" disabled>عكس الاتجاه (R)</button>
+        <button class="btn-stop cmd-btn" data-cmd="S" disabled>إيقاف المحرك (S)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="header" style="margin-bottom:8px;">
+        <h3 class="grid-title" style="margin:0;">سجل الرسائل (Serial Log)</h3>
+        <button id="clearLogBtn" style="background:#334155;padding:7px 12px;font-size:13px;">مسح</button>
+      </div>
+      <div id="log" class="log"></div>
+      <div class="note">ملاحظة: Web Serial يعمل على متصفحات Chromium (مثل Chrome / Edge) على الحاسبة غالباً؛ وإذا استخدمته على الهاتف ورفض الاتصال فارجع لـ Serial USB Terminal.</div>
+    </div>
+  </div>
+
+  <script>
+    let port = null;
+    let writer = null;
+    let reader = null;
+    let keepReading = false;
+    let readBuffer = "";
+
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const baudSelect = document.getElementById("baudRate");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const logEl = document.getElementById("log");
+    const clearLogBtn = document.getElementById("clearLogBtn");
+    const cmdButtons = document.querySelectorAll(".cmd-btn");
+
+    function log(msg) {
+      const time = new Date().toLocaleTimeString("en-GB");
+      logEl.textContent += `[${time}] ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setConnectedState(connected) {
+      statusDot.classList.toggle("connected", connected);
+      statusText.textContent = connected ? "متصل" : "غير متصل";
+      connectBtn.disabled = connected;
+      disconnectBtn.disabled = !connected;
+      baudSelect.disabled = connected;
+      cmdButtons.forEach(btn => btn.disabled = !connected);
+    }
+
+    async function sendCommand(cmd) {
+      if (!writer) return;
+      try {
+        await writer.write(cmd);
+        log(`TX -> ${cmd}`);
+      } catch (err) {
+        log(`TX ERROR: ${err.message}`);
+      }
+    }
+
+    async function readLoop() {
+      const decoder = new TextDecoder();
+      while (port && port.readable && keepReading) {
+        reader = port.readable.getReader();
+        try {
+          while (keepReading) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value) {
+              readBuffer += decoder.decode(value, { stream: true });
+              const lines = readBuffer.split(/\r?\n/);
+              readBuffer = lines.pop();
+              for (const line of lines) {
+                if (line.trim() !== "") log(`RX <- ${line}`);
+              }
+            }
+          }
+        } catch (err) {
+          if (keepReading) log(`RX ERROR: ${err.message}`);
+        } finally {
+          reader.releaseLock();
+          reader = null;
+        }
+      }
+    }
+
+    connectBtn.addEventListener("click", async () => {
+      if (!("serial" in navigator)) {
+        log("ERROR: Web Serial غير مدعوم في هذا المتصفح.");
+        return;
+      }
+      try {
+        port = await navigator.serial.requestPort();
+        const baudRate = Number(baudSelect.value);
+        await port.open({ baudRate });
+
+        const encoder = new TextEncoderStream();
+        encoder.readable.pipeTo(port.writable);
+        writer = encoder.writable.getWriter();
+
+        keepReading = true;
+        setConnectedState(true);
+        log(`Connected at ${baudRate} baud.`);
+        readLoop();
+      } catch (err) {
+        log(`CONNECT ERROR: ${err.message}`);
+        port = null;
+      }
+    });
+
+    disconnectBtn.addEventListener("click", async () => {
+      keepReading = false;
+      try {
+        if (reader) { await reader.cancel(); }
+        if (writer) { await writer.close(); writer = null; }
+        if (port) { await port.close(); port = null; }
+      } catch (err) {
+        log(`DISCONNECT NOTE: ${err.message}`);
+      }
+      document.querySelectorAll(".btn-speed").forEach(b => b.classList.remove("active"));
+      setConnectedState(false);
+      log("Disconnected.");
+    });
+
+    cmdButtons.forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const cmd = btn.dataset.cmd;
+        await sendCommand(cmd);
+        if (btn.dataset.speed) {
+          document.querySelectorAll(".btn-speed").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+        }
+        if (cmd === "S" || cmd === "0") {
+          document.querySelectorAll(".btn-speed").forEach(b => b.classList.remove("active"));
+        }
+      });
+    });
+
+    clearLogBtn.addEventListener("click", () => {
+      logEl.textContent = "";
+    });
+  </script>
+</body>
+</html>

@@ -526,6 +526,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { guard } from "./auth.js";
     import {
       getFirestore, collection, getDocs, getDoc, setDoc, deleteDoc, updateDoc, doc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -541,6 +543,7 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    await guard(getAuth(app), signInWithEmailAndPassword, onAuthStateChanged);
     const db = getFirestore(app);
 
     function applySectionCollapse(secKey, isCollapsed) {

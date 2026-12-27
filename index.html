@@ -203,6 +203,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { guard } from "./auth.js";
     import { getFirestore, collection, doc, addDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -216,6 +218,7 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    await guard(getAuth(app), signInWithEmailAndPassword, onAuthStateChanged);
     const db = getFirestore(app);
     const bookingsRef = collection(db, "bookings");
     const invDocRef = doc(db, "workshop", "inventory_qty");

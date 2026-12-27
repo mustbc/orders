@@ -421,6 +421,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { guard } from "./auth.js";
     import { getFirestore, collection, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -434,6 +436,7 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    await guard(getAuth(app), signInWithEmailAndPassword, onAuthStateChanged);
     const db = getFirestore(app);
 
     let allBookings = [];

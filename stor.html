@@ -339,6 +339,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { guard } from "./auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -354,6 +356,7 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    await guard(getAuth(app), signInWithEmailAndPassword, onAuthStateChanged);
     const db = getFirestore(app);
 
     const INITIAL_INV = {

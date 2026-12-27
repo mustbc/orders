@@ -172,6 +172,19 @@
       margin-bottom: 12px;
     }
     .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  
+    /* ترتيب الواجهة */
+    body{padding:0;background:#eef2f1;color:#14282a}
+    .wrapper,.container{padding:0 12px 24px}
+    .header,.page-header{background:#0f3d3e;margin:0 -12px 14px;padding:16px 12px;border-radius:0 0 18px 18px}
+    .header h1,.page-header h1{color:#fff;font-size:20px}
+    .nav-group a,.header .add-btn,.header .nav-btn{background:#ffffff1f!important}
+    .nav a.active{background:#0f766e;color:#fff}
+    .inapp .nav-group,.inapp .nav{display:none}
+    input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-radius:10px;font-size:16px}
+    input:focus,select:focus,textarea:focus{border-color:#0f766e;box-shadow:0 0 0 3px #0f766e26}
+    .card,.section,.summary-grid .card{border-radius:14px}
+    button{border-radius:10px}
   </style>
 </head>
 <body>
@@ -979,5 +992,6 @@
     });
     searchInput.addEventListener("input", render);
   </script>
+<script>if (/; wv\)/.test(navigator.userAgent)) document.body.classList.add("inapp");</script>
 </body>
 </html>

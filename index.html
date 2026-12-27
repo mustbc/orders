@@ -84,6 +84,28 @@
     .ai-box p { margin: 0 0 8px; color: #64748b; line-height: 1.5; }
     .toast { margin-top: 12px; text-align: center; font-size: 13px; font-weight: 600; color: #166534; background: #dcfce7; padding: 9px; border-radius: 10px; display: none; word-break: break-word; }
     .toast.err { background: #fee2e2; color: #991b1b; }
+  
+    /* ترتيب الواجهة */
+    body{padding:0;background:#eef2f1;color:#14282a}
+    .container{max-width:560px;padding:0 14px 24px;border-radius:0;background:transparent;box-shadow:none}
+    .top-bar{background:#0f3d3e;margin:0 -14px 14px;padding:16px 14px;border-radius:0 0 18px 18px}
+    h1{color:#fff;font-size:21px}
+    .ver,.subtitle{display:none}
+    .nav-link,.nav-link.green,.nav-link.amber{background:#ffffff1f!important;border-radius:8px}
+    .inapp .nav-link:not([href="cost.html"]){display:none}
+    label{color:#2f4a4c}
+    textarea,input[type="text"],input[type="password"],select{background:#fff;border:1px solid #c5d3d1;border-radius:10px;font-size:16px;min-height:46px}
+    textarea{min-height:110px}
+    textarea:focus,input:focus,select:focus{border-color:#0f766e;box-shadow:0 0 0 3px #0f766e26}
+    .upload-box{background:#fff;border:1.5px dashed #7fa3a0}
+    .btn-primary{background:#0f766e}
+    .btn-clear{background:#dbe5e3}
+    .fields-grid{gap:12px 10px;background:#fff;padding:14px;border-radius:16px;border:1px solid #d5e0de}
+    .section-title{grid-column:1/-1;margin:4px 0 0;font-size:15px;color:#0f3d3e;border-bottom:2px solid #d5e0de;padding-bottom:6px}
+    .actions-bottom{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .actions-bottom button{width:100%;margin:0;min-height:50px}
+    .actions-bottom .btn-save{grid-column:1/-1;background:#b45309;font-size:16px}
+    @media(max-width:340px){.fields-grid{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -116,6 +138,7 @@
     </div>
 
     <div class="fields-grid">
+      <h2 class="section-title">معلومات الزبون</h2>
       <div>
         <label for="customerName">اسم الزبون</label>
         <input type="text" id="customerName" placeholder="اسم الزبون..." />
@@ -140,6 +163,7 @@
         <label for="address">العنوان</label>
         <input type="text" id="address" placeholder="المحافظة - المنطقة..." />
       </div>
+      <h2 class="section-title">تفاصيل الطلب</h2>
       <div>
         <label for="lengthCm">الطول (سم)</label>
         <input type="text" id="lengthCm" placeholder="مثال: 150" />
@@ -185,7 +209,7 @@
     </div>
 
     <div class="actions-bottom">
-      <button class="btn-save" id="saveBtn" type="button">💾 حفظ في صفحة الزبائن (Firebase)</button>
+      <button class="btn-save" id="saveBtn" type="button">💾 حفظ الحجز</button>
       <button class="btn-copy" id="copyBtn" type="button">نسخ كرسالة واحدة</button>
       <button class="btn-wa" id="waBtn" type="button">إرسال لواتساب</button>
     </div>
@@ -616,7 +640,7 @@
         });
         clearForm(); showToast("تم الحفظ! عند إكماله في صفحة الزبائن سيُخصم من المخزن تلقائياً");
       } catch { showToast("خطأ في الحفظ: تأكد من تفعيل Firestore", true); }
-      finally { saveBtn.disabled = false; saveBtn.textContent = "💾 حفظ في صفحة الزبائن (Firebase)"; }
+      finally { saveBtn.disabled = false; saveBtn.textContent = "حفظ الحجز"; }
     });
 
     function buildSingleMessage() {
@@ -641,5 +665,6 @@
       window.open("https://wa.me/?text=" + encodeURIComponent(buildSingleMessage()), "_blank");
     });
   </script>
+<script>if (/; wv\)/.test(navigator.userAgent)) document.body.classList.add("inapp");</script>
 </body>
 </html>

@@ -1,0 +1,165 @@
+name: Build APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Create project
+        run: |
+          mkdir -p app/src/main/java/com/mustbc/orders
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+              namespace 'com.mustbc.orders'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'com.mustbc.orders'
+                  minSdk 29
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <application android:label="الطلبات" android:supportsRtl="true"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/mustbc/orders/MainActivity.java <<'EOF'
+          package com.mustbc.orders;
+
+          import android.app.Activity;
+          import android.content.*;
+          import android.net.Uri;
+          import android.os.*;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.view.View;
+          import android.webkit.*;
+          import android.widget.*;
+          import java.io.OutputStream;
+
+          public class MainActivity extends Activity {
+              static final String BASE = "https://mustbc.github.io/orders/";
+              WebView web;
+              ValueCallback<Uri[]> picker;
+
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  LinearLayout root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                  web = new WebView(this);
+                  root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+                  LinearLayout bar = new LinearLayout(this);
+                  String[][] tabs = {{"الحجوزات","cost"},{"جديد","index"},{"الوقت","time"},
+                      {"المخزن","stor"},{"الحسابات","mony"},{"الأرشيف","archif"}};
+                  for (String[] t : tabs) {
+                      Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                      b.setText(t[0]);
+                      b.setTextSize(11);
+                      b.setPadding(0, 0, 0, 0);
+                      b.setMinWidth(0);
+                      b.setMinimumWidth(0);
+                      b.setOnClickListener(v -> web.loadUrl(BASE + t[1] + ".html"));
+                      bar.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+                  }
+                  root.addView(bar);
+                  setContentView(root);
+
+                  web.getSettings().setJavaScriptEnabled(true);
+                  web.getSettings().setDomStorageEnabled(true);
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                          if (r.getUrl().toString().startsWith(BASE)) return false;
+                          try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); }
+                          catch (ActivityNotFoundException e) { toast("ماكو تطبيق يفتح الرابط"); }
+                          return true;
+                      }
+                  });
+                  web.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                          if (picker != null) picker.onReceiveValue(null);
+                          picker = cb;
+                          Intent i = p.createIntent();
+                          if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE)
+                              i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                          startActivityForResult(i, 1);
+                          return true;
+                      }
+                  });
+                  web.setDownloadListener((url, ua, disposition, mime, length) -> save(url));
+                  web.loadUrl(BASE + "cost.html");
+              }
+
+              void save(String url) {
+                  if (!url.startsWith("data:")) { toast("هذا الملف ما ينحفظ"); return; }
+                  try {
+                      int comma = url.indexOf(',');
+                      String type = url.substring(5, url.indexOf(';'));
+                      ContentValues values = new ContentValues();
+                      values.put(MediaStore.MediaColumns.DISPLAY_NAME, "order-" + System.currentTimeMillis()
+                          + (type.endsWith("png") ? ".png" : ".jpg"));
+                      values.put(MediaStore.MediaColumns.MIME_TYPE, type);
+                      Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                      try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                          out.write(Base64.decode(url.substring(comma + 1), Base64.DEFAULT));
+                      }
+                      toast("انحفظ بالتنزيلات");
+                  } catch (Exception e) { toast("فشل الحفظ"); }
+              }
+
+              void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+
+              @Override
+              protected void onActivityResult(int request, int result, Intent data) {
+                  if (request != 1 || picker == null) return;
+                  Uri[] files = WebChromeClient.FileChooserParams.parseResult(result, data);
+                  if (data != null && data.getClipData() != null && result == RESULT_OK) {
+                      ClipData c = data.getClipData();
+                      files = new Uri[c.getItemCount()];
+                      for (int i = 0; i < files.length; i++) files[i] = c.getItemAt(i).getUri();
+                  }
+                  picker.onReceiveValue(files);
+                  picker = null;
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+              }
+          }
+          EOF
+      - run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orders-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
